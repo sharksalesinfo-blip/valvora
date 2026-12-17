@@ -33,7 +33,8 @@
       "expo-notifications"
     ],
     "android": {
-      "package": "app.valvoranl.ft4m2z"
+      "package": "app.valvoranl.ft4m2z",
+      "versionCode": 2
     }
   }
 }
