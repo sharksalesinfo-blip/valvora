@@ -203,4 +203,17 @@ test("verification QR and invite links use the website's formats", () => {
   expect(parseInvite(`Voeg me toe op valvora: https://valvora.nl/join?code=${t}`)).toBe(t);
   expect(parseInvite(t.toUpperCase())).toBe(t);
   expect(parseInvite(`https://example.com/${t}`)).toBeNull();
+  // A web address that holds another id: the invite is the code parameter, not the first id in the text.
+  expect(parseInvite(`https://id-preview--8b5d1460-a71c-4ebb-8546-c36330ff374d.lovable.app/join?code=${t}`)).toBe(t);
+});
+
+// The website's envelopes for the message kinds the phone now sends, and the forwarded mark.
+test("document, location and forwarded envelopes read the same on both sides", () => {
+  const file = { key: b64(new Uint8Array(32).fill(1)), nonce: b64(new Uint8Array(24).fill(2)), mime: "application/pdf", name: "verslag.pdf", size: 1234 };
+  const doc = encodeEnvelope({ v: 1, type: "file", file, fwd: true });
+  expect(webDecodeEnvelope(doc, "file")).toEqual({ v: 1, type: "file", file, fwd: true });
+  expect(decodeEnvelope(JSON.stringify({ v: 1, type: "file", file, fwd: true }))).toEqual({ type: "file", file, fwd: true });
+  const loc = { lat: 51.5606, lng: 5.0919, acc: 9 };
+  expect(webDecodeEnvelope(encodeEnvelope({ v: 1, type: "location", location: loc }), "location")).toEqual({ v: 1, type: "location", location: loc });
+  expect(decodeEnvelope(JSON.stringify({ v: 1, type: "location", location: loc, fwd: true }))).toEqual({ type: "location", location: loc, fwd: true });
 });

@@ -32,6 +32,7 @@ import { Route as ApiPublicContactsLookupRouteImport } from './routes/api/public
 import { Route as ApiPublicContactsVerifyRouteImport } from './routes/api/public/contacts.verify'
 import { Route as ApiPublicConversationsIdRouteImport } from './routes/api/public/conversations.$id'
 import { Route as ApiPublicMeAvatarRouteImport } from './routes/api/public/me.avatar'
+import { Route as ApiPublicMeKeyRouteImport } from './routes/api/public/me.key'
 import { Route as ApiPublicRecoveryLookupRouteImport } from './routes/api/public/recovery.lookup'
 import { Route as ApiPublicConversationsIdAttachmentsRouteImport } from './routes/api/public/conversations.$id.attachments'
 import { Route as ApiPublicConversationsIdMembersRouteImport } from './routes/api/public/conversations.$id.members'
@@ -153,6 +154,11 @@ const ApiPublicMeAvatarRoute = ApiPublicMeAvatarRouteImport.update({
   path: '/avatar',
   getParentRoute: () => ApiPublicMeRoute,
 } as any)
+const ApiPublicMeKeyRoute = ApiPublicMeKeyRouteImport.update({
+  id: '/key',
+  path: '/key',
+  getParentRoute: () => ApiPublicMeRoute,
+} as any)
 const ApiPublicRecoveryLookupRoute = ApiPublicRecoveryLookupRouteImport.update({
   id: '/lookup',
   path: '/lookup',
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/api/public/contacts/verify': typeof ApiPublicContactsVerifyRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/key': typeof ApiPublicMeKeyRoute
   '/api/public/recovery/lookup': typeof ApiPublicRecoveryLookupRoute
   '/api/public/conversations/$id/attachments': typeof ApiPublicConversationsIdAttachmentsRoute
   '/api/public/conversations/$id/members': typeof ApiPublicConversationsIdMembersRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/api/public/contacts/verify': typeof ApiPublicContactsVerifyRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/key': typeof ApiPublicMeKeyRoute
   '/api/public/recovery/lookup': typeof ApiPublicRecoveryLookupRoute
   '/api/public/conversations/$id/attachments': typeof ApiPublicConversationsIdAttachmentsRoute
   '/api/public/conversations/$id/members': typeof ApiPublicConversationsIdMembersRoute
@@ -266,6 +274,7 @@ export interface FileRoutesById {
   '/api/public/contacts/verify': typeof ApiPublicContactsVerifyRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/key': typeof ApiPublicMeKeyRoute
   '/api/public/recovery/lookup': typeof ApiPublicRecoveryLookupRoute
   '/api/public/conversations/$id/attachments': typeof ApiPublicConversationsIdAttachmentsRoute
   '/api/public/conversations/$id/members': typeof ApiPublicConversationsIdMembersRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/api/public/contacts/verify'
     | '/api/public/conversations/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/key'
     | '/api/public/recovery/lookup'
     | '/api/public/conversations/$id/attachments'
     | '/api/public/conversations/$id/members'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/api/public/contacts/verify'
     | '/api/public/conversations/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/key'
     | '/api/public/recovery/lookup'
     | '/api/public/conversations/$id/attachments'
     | '/api/public/conversations/$id/members'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/api/public/contacts/verify'
     | '/api/public/conversations/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/key'
     | '/api/public/recovery/lookup'
     | '/api/public/conversations/$id/attachments'
     | '/api/public/conversations/$id/members'
@@ -542,6 +554,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMeAvatarRouteImport
       parentRoute: typeof ApiPublicMeRoute
     }
+    '/api/public/me/key': {
+      id: '/api/public/me/key'
+      path: '/key'
+      fullPath: '/api/public/me/key'
+      preLoaderRoute: typeof ApiPublicMeKeyRouteImport
+      parentRoute: typeof ApiPublicMeRoute
+    }
     '/api/public/recovery/lookup': {
       id: '/api/public/recovery/lookup'
       path: '/lookup'
@@ -652,10 +671,12 @@ const ApiPublicConversationsRouteWithChildren =
 
 interface ApiPublicMeRouteChildren {
   ApiPublicMeAvatarRoute: typeof ApiPublicMeAvatarRoute
+  ApiPublicMeKeyRoute: typeof ApiPublicMeKeyRoute
 }
 
 const ApiPublicMeRouteChildren: ApiPublicMeRouteChildren = {
   ApiPublicMeAvatarRoute: ApiPublicMeAvatarRoute,
+  ApiPublicMeKeyRoute: ApiPublicMeKeyRoute,
 }
 
 const ApiPublicMeRouteWithChildren = ApiPublicMeRoute._addFileChildren(

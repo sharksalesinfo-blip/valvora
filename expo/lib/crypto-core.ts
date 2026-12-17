@@ -220,10 +220,12 @@ export function parseVerifyQr(raw: string): { uid: string; pk: string } | null {
 
 /** The invite code in a pasted or scanned invite link (…/join?code=<uuid>), or in the bare code itself. */
 export function parseInvite(raw: string): string | null {
-  const m = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(raw.trim());
-  if (!m) return null;
-  const rest = raw.trim();
-  return rest === m[0] || /[?&]code=/.test(rest) ? m[0].toLowerCase() : null;
+  const text = raw.trim();
+  const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+  // The code parameter itself, not the first thing that looks like one: a web address can hold other ids.
+  const inLink = new RegExp(`[?&]code=(${UUID})(?![0-9a-f-])`, "i").exec(text);
+  if (inLink?.[1]) return inLink[1].toLowerCase();
+  return new RegExp(`^${UUID}$`, "i").test(text) ? text.toLowerCase() : null;
 }
 
 // Recovery code, exactly as src/lib/recovery.ts: 30 base32 characters; the first 10 are the public lookup id, the

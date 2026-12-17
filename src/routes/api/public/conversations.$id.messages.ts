@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { apiDelete, apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Message, OutgoingRow } from "@/lib/api-schemas/chat";
 
 const Timestamp = z.iso.datetime({ offset: true });
@@ -126,6 +126,31 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
             }).catch(() => undefined);
           }
           return { groupId, createdAt };
+        },
+      }),
+      // Deletes one message the caller sent, for everyone: every recipient's copy and the encrypted attachment.
+      // Runs as the caller, so the database rules decide: only the sender's own rows in a conversation they are
+      // still in can go. The explicit sender filter says the same thing here.
+      apiDelete({
+        name: "deleteMessage",
+        input: z.object({ id: z.uuid(), groupId: z.uuid() }),
+        output: z.object({ deleted: z.number().int() }),
+        handler: async ({ input, supabase, userId }) => {
+          const { data, error } = await supabase
+            .from("messages")
+            .delete()
+            .eq("conversation_id", input.id)
+            .eq("group_id", input.groupId)
+            .eq("sender_id", userId)
+            .select("id, attachment_path");
+          if (error) throw error;
+          if (!data || data.length === 0) throw apiError(404, "Message not found");
+          const paths = Array.from(new Set(data.map((r) => r.attachment_path).filter((p): p is string => !!p))).filter((p) =>
+            p.startsWith(`${input.id}/`),
+          );
+          // Storage only lets the uploader remove a file; a failure here leaves unreadable ciphertext behind.
+          if (paths.length > 0) await supabase.storage.from("attachments").remove(paths);
+          return { deleted: data.length };
         },
       }),
     ),

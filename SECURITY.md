@@ -43,7 +43,7 @@ valvora is gebouwd voor besloten kringen (familie, vrienden, vaste teams). Het i
 
 ## 3. Account- en herstelmodel
 
-- **Aanmelden.** Passwordless via invite-link of QR. Onder de motorkap een Supabase anonymous sign-in; identiteit = lokale private key + `auth.uid()`. Er is geen wachtwoord en geen e-mailadres om te resetten.
+- **Aanmelden.** Passwordless via invite-link of QR, op de website of in de telefoon-app. Onder de motorkap een Supabase anonymous sign-in; identiteit = lokale private key + `auth.uid()`. Er is geen wachtwoord en geen e-mailadres om te resetten.
 - **Herstelcode (optioneel).** Bij het aanmaken kan een gebruiker een herstelcode opslaan (30 base32-tekens, zes blokken van vijf). Implementatie in `src/lib/recovery.ts`:
   - De eerste 10 tekens zijn een publieke `recovery_id` (lookup-handle in de DB).
   - De laatste 20 tekens zijn het geheim. Via Argon2id (`crypto_pwhash`, ALG_ARGON2ID13, ops=3, mem=64 MB) wordt daaruit een 32-byte wrap-key afgeleid.
@@ -112,16 +112,66 @@ Loop deze vijf punten af **vóór** je de fork live zet. Punt 1 is niet-overslaa
 
 Tijdens het opstellen geen discrepanties gevonden tussen wat in eerdere iteraties is gecommuniceerd en wat de code werkelijk doet. `notify` is bewust het enige pad dat pushes kan versturen, en doet dat alleen na een server-side membership-check op `conversation_members`. Er bestaat geen ongeautoriseerd "all-subscriptions"-pad.
 
-## Telefoon-app (iOS/Android) — aanvulling
+## Telefoon-app (iOS/Android) — stand per 17 dec 2026 (app-versie 1.2.0)
 
-- **Zelfde versleuteling.** De telefoon-app gebruikt dezelfde primitives en hetzelfde formaat als de website (`crypto_box`, nonce per bericht), in pure JavaScript (`tweetnacl`). Een test in de repo controleert dit tegen libsodium in beide richtingen.
-- **Koppelen is verhuizen.** Via Profiel → Telefoon koppelen gaan je privésleutel en je aanmelding versleuteld naar de telefoon; de server slaat alleen die versleutelde overdracht op, maximaal 5 minuten, en geeft hem één keer uit. Daarna is de website op dat apparaat uitgelogd. Er is nog steeds geen multi-device.
-- **Opslag op de telefoon.** Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), niet in een back-up naar een ander toestel. Uitloggen op de telefoon wist de sleutel; zonder herstelcode is het account dan weg.
-- **Wie de koppelcode scant, bepaalt waar het account heen gaat.** Koppel alleen een code van je eigen telefoon: wie jou een vreemde koppelcode laat invoeren, krijgt je account.
-- **Nieuwe metadata op de server:** het bestaan en tijdstip van een koppelpoging (`device_links`), en dat een toestel op zijn eigen deurbelkanaal luistert (verbonden of niet). Geen inhoud, geen sleutel.
-- **Meldingen op de telefoon zijn lokaal.** Bij een nieuw bericht stuurt de database een leeg signaal ("er is iets") naar een privékanaal dat alleen de ontvanger kan beluisteren. De telefoon haalt daarna zelf de gesprekkenlijst op en toont zelf een melding met dezelfde neutrale tekst als de website (`"Nieuw bericht"` of `"Nieuw bericht in <groepsnaam>"`): nooit afzender of inhoud. Dit werkt alleen terwijl de app open is of net is weggelegd. **Met de app gesloten komt er geen melding**: remote push naar de telefoon-app is niet gebouwd, omdat niet bevestigd is dat het platform dat ondersteunt. Er worden geen device-tokens opgeslagen en er is geen Apple-, Google- of Expo-pushdienst bij betrokken.
-- **Een bericht vanaf de telefoon** roept, net als de website, `notify` aan; ontvangers op de website krijgen dus de bestaande inhoudsloze web push.
-- **Waarom verhuizen en geen tweede apparaat.** Een tweede, eigen sessie voor de telefoon naast de website vraagt dat de server een sessie voor een bestaand account aanmaakt. Dat is op dit platform geblokkeerd en kon dus niet bewezen worden; daarom draagt de website de bestaande sessie over en logt zichzelf uit.
-- **Forken:** de telefoon-app heeft, net als de website, een eigen backend nodig; de fork-guard beschermt alleen de website.
+De telefoon-app kan alles wat de website kan; na het verhuizen van een account, of na het aanmaken van een account op de telefoon, is de website niet meer nodig. Hieronder wat dat voor de beveiliging betekent.
+
+**Versleuteling: hetzelfde formaat, geen nieuwe crypto**
+
+- Berichten: `crypto_box` (X25519 + XSalsa20-Poly1305) met een nieuwe nonce per ontvanger-rij; bestanden en foto's: `crypto_secretbox` met een nieuwe sleutel en nonce per bestand, de sleutel reist in de versleutelde envelope; herstelcode: Argon2id (ops 3, 64 MB) + `crypto_secretbox`. Op de telefoon in pure JavaScript (`tweetnacl`, `@noble/hashes`), omdat WebAssembly daar ontbreekt.
+- Tests in de repo (`expo/lib/crypto-core.test.ts`, 18 stuks) draaien de telefooncode tegen de modules van de website zelf, in beide richtingen: berichten, bestanden, envelopes (tekst, foto, document, locatie, doorgestuurd), herstelcode, verificatie-QR en uitnodigingslink.
+- De telefoon schrijft de publieke sleutel van een account alleen als die nog leeg is (`publishKey`); een bestaand account houdt altijd zijn sleutel. Klopt de sleutel op de telefoon niet meer met de gepubliceerde, dan staat versturen uit.
+
+**Hoe een account op de telefoon komt**
+
+- **Verhuizen** (Profiel → Telefoon koppelen op de website): privésleutel en aanmelding gaan versleuteld naar de telefoon; de server bewaart alleen die versleutelde overdracht, maximaal 5 minuten, en geeft hem één keer uit. Daarna is de website op dat apparaat uitgelogd. Wie de koppelcode scant, bepaalt waar het account heen gaat: koppel alleen een code van je eigen telefoon.
+- **Herstelcode**: zelfde code en zelfde versleutelde kopie als de website. De code verlaat de telefoon niet; alleen de eerste tien tekens gaan naar de server om de kopie te vinden.
+- **Nieuw account met een uitnodiging**: een anonieme aanmelding rechtstreeks bij de aanmelddienst, een sleutelpaar dat op de telefoon wordt gemaakt, en de uitnodiger als eerste contact. Zonder geldige uitnodiging wordt het account niet bewaard (er blijft dan, net als op de website, een leeg anoniem account achter op de server).
+- Er is **geen tweede apparaat**: een account staat op één apparaat tegelijk. Zie "Niet gebouwd".
+
+**Opslag op de telefoon**
+
+- Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), alleen op dit toestel. Uitloggen wist de sleutel; zonder werkende herstelcode is het account dan weg.
+- Ontsleutelde foto's staan alleen in het geheugen. Een **document dat je opent** wordt ontsleuteld in de privé-cache van de app gezet, aan het deelvenster van de telefoon gegeven en daarna weer verwijderd. De app die je in dat venster kiest krijgt het document onversleuteld en kan het bewaren; dat valt buiten valvora.
+- Een foto die je verstuurt wordt eerst verkleind en opnieuw als JPEG opgeslagen; daarbij vervallen locatie- en cameragegevens uit het origineel. Een document gaat ongewijzigd, dus met alles wat erin zit.
+
+**Toestemmingen, en wanneer ze gebruikt worden**
+
+- Camera: een foto maken, of een code scannen. Foto's: er één kiezen. Locatie: één keer lezen op het moment dat je "Mijn locatie" kiest; niet op de achtergrond. Meldingen: lokale melding bij een nieuw bericht.
+- "Open in kaart" bij een ontvangen locatie geeft de coördinaten aan de kaart-app van de telefoon.
+
+**Server: wat de telefoon mag**
+
+- Alle gegevens lopen via getypeerde operaties onder `/api/public/`. Elke operatie controleert het token bij de aanmelddienst en werkt als die gebruiker onder RLS. Drie operaties werken bewust zonder token, elk met een eigen controle: `claimDeviceLink` (128-bit id, 5 minuten, één keer, alleen ciphertext), `lookupRecovery` (alleen ciphertext, neutraal antwoord) en `refreshSession` (het refresh-token is het bewijs; de aanmelddienst controleert het).
+- Bedrag-achtige gegevens bestaan hier niet; afzender, eigenaar en paden komen uit het token of de database, nooit uit de request.
+- **Bericht verwijderen** (`deleteMessage`): alleen de afzender, alleen in een gesprek waar die nog lid van is; verwijdert de kopie van elke ontvanger en het versleutelde bestand in de opslag. Live getest: zonder token 401, buitenstaander en ander lid 404 en het bericht staat er nog. Wat een ontvanger al op het scherm of in een andere app had, haalt dit niet terug; de afleverstatus-rijen van het bericht blijven als metadata staan.
+- **Doorsturen**: de inhoud wordt opnieuw versleuteld voor de leden van het andere gesprek; een bestand krijgt een nieuwe sleutel en een eigen kopie in de map van dat gesprek. Dat een bericht is doorgestuurd staat ín de versleutelde envelope; de server ziet het niet.
+
+**Metadata die de telefoon toevoegt**
+
+- Het bestaan en tijdstip van een koppelpoging (`device_links`), en dat een toestel op zijn eigen deurbelkanaal luistert. Geen inhoud, geen sleutel.
+- Verder dezelfde metadata als de website (sectie 2): wie met wie, wanneer, berichttype (`text`/`image`/`file`/`location`), grootte van ciphertext en afleverstatus.
+
+**Meldingen**
+
+- Lokaal: bij een nieuw bericht stuurt de database een leeg signaal naar een privékanaal dat alleen de ontvanger kan beluisteren; de telefoon toont dan zelf een melding met `"Nieuw bericht"` of `"Nieuw bericht in <groepsnaam>"`, nooit afzender of inhoud. Dit werkt alleen terwijl de app open is of net is weggelegd.
+- **Met de app gesloten komt er geen melding.** Remote push naar de telefoon-app is niet gebouwd; er worden geen device-tokens opgeslagen en er is geen Apple-, Google- of Expo-pushdienst bij betrokken.
+- Een bericht vanaf de telefoon roept, net als de website, `notify` aan; ontvangers op de website krijgen de bestaande inhoudsloze web push.
+
+**Herstelcode: bekende zwakte (ongewijzigd, geldt ook voor de website)**
+
+- De versleutelde kopie bevat de aanmelding van het moment waarop de code is gemaakt. De sessie vernieuwt zich ongeveer elk uur dat de app gebruikt wordt. Nagemeten: na één vernieuwing werkt de aanmelding uit de kopie nog, na de tweede niet meer. Een code is daardoor alleen betrouwbaar in de eerste één tot twee uur gebruik nadat hij is gemaakt. De sleutel in de kopie blijft wel goed, maar zonder geldige aanmelding kom je niet meer bij het account. Een mislukte poging met een oude code logt het apparaat dat nog werkt niet uit.
+- Dit is nog niet opgelost. De voorgestelde aanpak staat in `docs/PROJECT_REFERENCE.md` onder "Herstelcode: voorgestelde verbetering".
+
+**Niet gebouwd**
+
+- **Tweede apparaat naast de website.** Daarvoor moet de server een extra sessie voor een bestaand account aanmaken. Anonieme accounts hebben geen aanmeldgegeven waarmee dat kan; het vraagt een verborgen aanmeldgegeven per account (waardoor het account blijvend niet meer anoniem is), een overzicht van apparaten met uitloggen op afstand, en aanpassingen aan uitloggen en herstel op de website, die nu van één sessie uitgaan. Zonder die onderdelen is een tweede apparaat niet veilig; daarom blijft het bij verhuizen.
+- Remote push met de app gesloten (zie Meldingen).
+
+**Niet getest**
+
+- Alles is doorlopen in Quick view (een web-weergave van de app) en tegen de server. Niet op een toestel getest in versie 1.2.0: camera en scannen, het deelvenster (uitnodiging delen, document openen), documenten kiezen, de locatievraag, en hoe lang de herstelcode-berekening op een telefoon duurt.
+
+**Forken:** de telefoon-app heeft, net als de website, een eigen backend nodig; de fork-guard beschermt alleen de website.
 
 Details: `docs/PROJECT_REFERENCE.md`.

@@ -72,18 +72,21 @@ Hoe lang "net weggelegd" duurt bepaalt het besturingssysteem: het pauzeert de ve
 
 Alleen server-side: `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`. De telefoon-app bevat geen geheimen.
 
-## Bekende grenzen (telefoon v1)
+## Bekende grenzen (telefoon, v1.2.0)
 
 - Meldingen op de telefoon alleen terwijl de app open is of net is weggelegd (zie "Meldingen: stand van zaken"); geen melding met de app gesloten. Daarnaast ververst de app terwijl hij open is (lijst elke 8 s, gesprek elke 4 s) en bij elk deurbelsignaal.
-- Afbeeldingen, bestanden en locaties tonen alleen een verwijzing naar de website.
-- Gesprekken starten, contacten, verificatie-QR en herstelcode zitten alleen in de website.
+- Een account staat op één apparaat tegelijk (verhuizen); geen tweede apparaat.
+- Een verwijderd bericht verdwijnt bij een ander pas als die het gesprek opnieuw opent (er is geen signaal voor verwijderen; de website luistert er ook niet naar).
+- Een antwoord toont het aangehaalde bericht alleen als dat op dit toestel te ontsleutelen is; anders "Antwoord op een eerder bericht".
+- Een uitnodigingslink opent de website, niet de app: in de app plak je de link (Koppel deze telefoon → Ik heb een uitnodiging).
 - Ongelezen-status staat alleen op het toestel, net als op de website.
 - Een bearer die niet de vorm van een token heeft geeft 500 in plaats van 401 (afgewezen, geen data).
 - De fork-guard geldt alleen voor de website; de telefoon-app gebruikt hem niet.
+- Quick view praat met de laatst opgeslagen versie van de server, niet met ongesavede wijzigingen; nieuwe operaties test je daar pas na opslaan, of met de API-aanroepen omgeleid naar de dev-server.
 
 ## Telefoon-app v1.1 (functiepariteit) — stand per 17 dec 2026
 
-Vervangt "Bekende grenzen (telefoon v1)" waar het hieronder anders staat. Gebouwd en server-side getest; de nieuwe schermen zijn nog **niet** in Quick view of op een toestel doorlopen.
+Gebouwd, server-side getest, en in v1.2.0 scherm voor scherm doorlopen in Quick view (zie "Telefoon-app v1.2").
 
 Nieuwe operaties (allemaal bearer + RLS als aanroeper, tenzij genoemd):
 
@@ -104,4 +107,46 @@ Datamodel: één nieuwe policy, `creator removes group members` (DELETE op `conv
 
 Crypto op de telefoon (`expo/lib/crypto-core.ts`): herstelcode met Argon2id uit `@noble/hashes` (zelfde parameters als libsodium `crypto_pwhash`, opslimit 3, memlimit 64 MB), bestanden met `nacl.secretbox`, volledige v1-envelope, verificatie-QR `{"v":1,"uid","pk"}`. Tests in `expo/lib/crypto-core.test.ts` draaien tegen de modules van de website zelf.
 
-Niet gebouwd: tweede apparaat naast de website (punt 8), documenten openen/versturen, locatie versturen, doorsturen, bericht verwijderen, een nieuw account aanmaken op de telefoon, remote push.
+## Telefoon-app v1.2 (volledige pariteit) — stand per 17 dec 2026
+
+App-versie 1.2.0, Android `versionCode` 4. Geen databasewijziging: de bestaande policies dekken alles (`senders delete own messages`, `members delete own attachments`, `users update own profile`).
+
+Nieuwe operaties:
+
+| Operatie | Controle |
+| --- | --- |
+| `deleteMessage` (`DELETE /conversations/$id/messages`) | Bearer + RLS als aanroeper. Verwijdert alle rijen van één `group_id` waar `sender_id` de aanroeper is (expliciet filter én policy), plus het bijbehorende bestand in `attachments` (alleen de uploader mag dat). Getest: geen token 401, verzonnen token 401, buitenstaander 404, ander lid 404 en het bericht blijft; afzender 200; bestand daarna 404. |
+| `publishKey` (`PUT /me/key`) | Bearer + RLS. Vult `public_key` en `key_fingerprint` van de eigen rij **alleen als `public_key` leeg is** (`.is("public_key", null)`); anders 409. Getest: geen token 401, account met sleutel 409 en sleutel ongewijzigd, misvormde sleutel 400. |
+
+Zonder nieuwe operatie, met bestaande:
+
+- **Document versturen/openen**: zelfde pad en envelope als de website (`type: "file"`, `crypto_secretbox`, max 20 MB). Openen: ontsleutelen, tijdelijk in de privé-cache (`valvora-open/`), deelvenster, daarna verwijderd. Bestandsnaam van de afzender wordt opgeschoond voordat hij als bestandsnaam dient.
+- **Locatie versturen**: `expo-location`, één keer lezen, zes decimalen en hele meters, envelope `type: "location"`. Geen achtergrondlocatie (plugin-opties staan uit).
+- **Doorsturen**: nieuwe envelope met `fwd: true`; een bestand wordt gedownload, ontsleuteld, met een nieuwe sleutel versleuteld en in de map van het doelgesprek gezet, zoals `forwardTo` op de website.
+- **Nieuw account** (`expo/lib/signup.ts`): `signInAnonymously` met een eigen client die niets bewaart → `addContact` met de uitnodiging (ongeldig: account wordt niet bewaard) → `publishKey` → `updateProfile` (naam) → opslaan in de Keychain/Keystore. Een herhaalde poging na een netwerkfout gaat verder met hetzelfde account en dezelfde sleutel.
+
+Gerepareerd tijdens het doorlopen: `parseInvite` pakte het eerste id in de tekst in plaats van de `code`-parameter, waardoor een link op een adres dat zelf een id bevat (zoals een preview-adres) werd afgewezen.
+
+Nieuwe native onderdelen (dus een nieuwe build nodig): `expo-document-picker`, `expo-location`, `expo-sharing`.
+
+## Herstelcode: voorgestelde verbetering (nog niet gebouwd)
+
+Probleem: de versleutelde kopie bevat het refresh-token van het moment van aanmaken. De aanmelddienst vervangt dat token bij elke vernieuwing (ongeveer elk uur gebruik). Nagemeten op 17 dec 2026 tegen de eigen backend, via `refreshSession`: het token van één vernieuwing terug werkt nog (200), het token van twee vernieuwingen terug niet meer (401), en het apparaat zelf blijft daarna gewoon aangemeld (200). Een code geeft dus na de tweede vernieuwing, één tot twee uur gebruik na het aanmaken, geen toegang meer. De sleutel in de kopie blijft wel te openen.
+
+Veiligste kleine stap (A): de kopie na elke vernieuwing automatisch opnieuw verzegelen.
+- Bij het maken van de code de afgeleide wrap-key (32 bytes, uitkomst van Argon2id) bewaren naast de privésleutel: Keychain/Keystore op de telefoon, IndexedDB op de website. Geen extra blootstelling: wie daar bij kan, heeft de privésleutel al.
+- Na elke geslaagde vernieuwing: payload met het nieuwe refresh-token opnieuw versleutelen (nieuwe nonce, zelfde salt en wrap-key) en opslaan met `saveRecovery`. Geen Argon2 nodig, dus direct.
+- Website: de `TOKEN_REFRESHED`-afhandeling die bij "optie 3" is weggehaald komt terug, nu met deze herverzegeling; de tekst "de code is tijdsgebonden" kan weg.
+- Server: één schrijfactie per actief apparaat per uur op `key_recovery`; `updated_at` wordt een activiteitssignaal (de aanmelddienst ziet die activiteit al).
+- Blijft over: de code werkt zolang het laatst opgeslagen token nog bruikbaar is. Na herstel op een nieuw apparaat delen oud en nieuw apparaat één sessie; wie het eerst twee keer vernieuwt, zet de ander buiten. Voor "telefoon kwijt of stuk" is dat goed genoeg; het is geen tweede apparaat. Hoe lang een token bruikbaar blijft op een apparaat dat uit staat, is niet nagemeten.
+
+Duurzame oplossing (B): de kopie bevat alleen de privésleutel, en de server geeft een nieuwe sessie af na bewijs van bezit van die sleutel. Dat vraagt door de server aangemaakte sessies voor bestaande accounts: hetzelfde bouwblok als een tweede apparaat (zie hieronder), en dus dezelfde voorwaarden.
+
+## Tweede apparaat: waarom niet gebouwd
+
+Nodig, en nu afwezig:
+1. Een aanmeldgegeven per account waarmee de server een extra sessie kan afgeven. Anonieme accounts hebben er geen; een verborgen adres (`<willekeurig>@device.invalid`) maakt het account blijvend niet-anoniem. Dat is voor bestaande accounts niet terug te draaien.
+2. Een lijst van apparaten met uitloggen op afstand, anders blijft een verloren apparaat voor altijd aangemeld mét sleutel.
+3. Uitloggen op de website alleen voor dat apparaat (nu: alle sessies), en herstel dat niet op één sessie leunt (zie B hierboven).
+4. Een test met twee echte apparaten.
+Zonder 1–3 samen is het niet veilig; 1 alleen bouwen levert een account op dat niet meer te beperken is. Remote push is ook niet gebouwd.

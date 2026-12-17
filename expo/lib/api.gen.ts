@@ -125,6 +125,18 @@ export function createConversation(input: CreateConversationInput = {}): Promise
   return api.post<CreateConversationOutput>(`/api/public/conversations`, input);
 }
 
+export interface DeleteMessageInput {
+  id: string;
+  groupId: string;
+}
+export interface DeleteMessageOutput {
+  deleted: number;
+}
+export function deleteMessage(input: DeleteMessageInput): Promise<DeleteMessageOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteMessageOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/messages` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface DisableRecoveryOutput {
   ok: boolean;
 }
@@ -290,6 +302,17 @@ export interface MarkStatusOutput {
 export function markStatus(input: MarkStatusInput): Promise<MarkStatusOutput> {
   const { id, ...rest } = input;
   return api.post<MarkStatusOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/status`, rest);
+}
+
+export interface PublishKeyInput {
+  publicKey: string;
+  fingerprint: string;
+}
+export interface PublishKeyOutput {
+  ok: true | "__unknown__";
+}
+export function publishKey(input: PublishKeyInput): Promise<PublishKeyOutput> {
+  return api.put<PublishKeyOutput>(`/api/public/me/key`, input).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as PublishKeyOutput);
 }
 
 export interface RefreshSessionInput {

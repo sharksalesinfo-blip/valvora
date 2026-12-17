@@ -1,16 +1,20 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, TextInput, View } from "react-native";
+import { AppState, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/Avatar";
 import { EncryptedImage, isShowableImage } from "@/components/EncryptedImage";
 import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { alerts, onDoorbell, setOpenConversation } from "@/lib/alerts";
 import {
   createAttachmentUpload,
+  deleteMessage,
+  getAttachmentUrl,
   getMe,
   listConversations,
   listMessages,
@@ -20,20 +24,25 @@ import {
   type ListMessagesOutput,
   type SendMessageInput,
 } from "@/lib/api.gen";
-import { uploadBytes } from "@/lib/bytes";
+import { downloadBytes, uploadBytes } from "@/lib/bytes";
 import { type Conversation, humanSize, markRead, shortTime, type StatusMark, tickState, titleOf } from "@/lib/chat-store";
 import {
   decodeEnvelope,
   type DecodedEnvelope,
+  decryptFile,
   decryptMessage,
   encodeEnvelope,
-  encodeTextEnvelope,
   encrypt,
+  type Envelope,
+  type FileRef,
   fromBase64,
   publicKeyFromPrivate,
   sealFile,
 } from "@/lib/crypto";
+import { confirm } from "@/lib/confirm";
+import { canOpenDocuments, canPickDocuments, openDocument, pickDocument } from "@/lib/files";
 import { impact, tick } from "@/lib/haptics";
+import { canShareLocation, currentPosition } from "@/lib/location";
 import { canPickPhotos, pickPhoto } from "@/lib/media";
 import { useHeader } from "@/lib/screen";
 import { useSessionState } from "@/lib/session";
@@ -53,7 +62,9 @@ type Shown = {
   path: string | null;
 };
 
+// The website's limits.
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_DOC_BYTES = 20 * 1024 * 1024;
 
 function previewOf(env: DecodedEnvelope | null): string {
   if (!env) return "Bericht";
@@ -88,6 +99,11 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
   const [note, setNote] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Shown | null>(null);
   const [attach, setAttach] = useState(false);
+  // The message whose actions are showing (hold a message), and the one being forwarded.
+  const [selected, setSelected] = useState<Shown | null>(null);
+  const [forwarding, setForwarding] = useState<Shown | null>(null);
+  const [targets, setTargets] = useState<Conversation[] | null>(null);
+  const toast = useToast();
   const newest = useRef<string | null>(null);
   const newestMark = useRef<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -234,13 +250,26 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
   const ready = keyOk === true && conv !== null && !gone && !sending;
   const canSend = ready && draft.trim().length > 0;
 
-  async function deliver(envelope: string, extra: Pick<SendMessageInput, "type" | "attachmentPath"> = {}) {
-    if (!conv) return;
-    // One row per member with a key, myself included, each with its own fresh nonce.
-    const out = conv.members
+  // One row per member with a key, myself included, each with its own fresh nonce.
+  async function sendTo(target: Conversation, envelope: Envelope, extra: Pick<SendMessageInput, "attachmentPath" | "replyToMessageId"> = {}) {
+    const plaintext = encodeEnvelope(envelope);
+    const out = target.members
       .filter((m) => m.publicKey)
-      .map((m) => ({ recipientId: m.userId, ...encrypt(envelope, m.publicKey!, privateKey) }));
-    await sendMessage({ id, rows: out, ...extra, ...(replyTo ? { replyToMessageId: replyTo.id } : {}) });
+      .map((m) => ({ recipientId: m.userId, ...encrypt(plaintext, m.publicKey!, privateKey) }));
+    await sendMessage({ id: target.id, rows: out, type: envelope.type, ...extra });
+  }
+
+  /** Seals a file on this phone and uploads the ciphertext into the conversation's own folder. */
+  async function uploadSealed(target: Conversation, plain: Uint8Array): Promise<{ path: string; key: string; nonce: string }> {
+    const sealed = sealFile(plain);
+    const up = await createAttachmentUpload({ id: target.id });
+    await uploadBytes(up.uploadUrl, sealed.ciphertext, "application/octet-stream");
+    return { path: up.path, key: sealed.key, nonce: sealed.nonce };
+  }
+
+  async function deliver(envelope: Envelope, attachmentPath?: string) {
+    if (!conv) return;
+    await sendTo(conv, envelope, { ...(attachmentPath ? { attachmentPath } : {}), ...(replyTo ? { replyToMessageId: replyTo.id } : {}) });
     tick();
     setReplyTo(null);
     await load();
@@ -251,7 +280,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
     setSending(true);
     setNote(null);
     try {
-      await deliver(encodeTextEnvelope(draft.trim()));
+      await deliver({ v: 1, type: "text", text: draft.trim() });
       setDraft("");
     } catch {
       setNote("Versturen is niet gelukt. Je bericht staat er nog; probeer het opnieuw.");
@@ -273,17 +302,100 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
       const plain = fromBase64(picked.base64);
       if (plain.length > MAX_PHOTO_BYTES) return setNote("Deze foto is te groot om te versturen.");
       // Sealed on this phone; storage only receives ciphertext, the key goes inside the encrypted message.
-      const sealed = sealFile(plain);
-      const up = await createAttachmentUpload({ id });
-      await uploadBytes(up.uploadUrl, sealed.ciphertext, "application/octet-stream");
-      const envelope = encodeEnvelope({
-        v: 1,
-        type: "image",
-        file: { key: sealed.key, nonce: sealed.nonce, mime: "image/jpeg", name: "foto.jpg", size: plain.length },
-      });
-      await deliver(envelope, { type: "image", attachmentPath: up.path });
+      const up = await uploadSealed(conv!, plain);
+      await deliver({ v: 1, type: "image", file: { key: up.key, nonce: up.nonce, mime: "image/jpeg", name: "foto.jpg", size: plain.length } }, up.path);
     } catch {
       setNote("De foto kon niet worden verstuurd. Probeer het opnieuw.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendDocument() {
+    if (!ready) return;
+    setAttach(false);
+    setNote(null);
+    setSending(true);
+    try {
+      const picked = await pickDocument(MAX_DOC_BYTES);
+      if (picked === "cancelled") return;
+      if (picked === "unavailable") return setNote("Documenten versturen kan in deze versie van de app niet.");
+      if (picked === "too-large") return setNote("Dit bestand is te groot. Het maximum is 20 MB.");
+      const up = await uploadSealed(conv!, picked.bytes);
+      await deliver(
+        { v: 1, type: "file", file: { key: up.key, nonce: up.nonce, mime: picked.mime, name: picked.name, size: picked.bytes.length } },
+        up.path,
+      );
+    } catch {
+      setNote("Het document kon niet worden verstuurd. Probeer het opnieuw.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendLocation() {
+    if (!ready) return;
+    setAttach(false);
+    setNote(null);
+    setSending(true);
+    try {
+      const pos = await currentPosition();
+      if (pos === "denied") return setNote("valvora heeft geen toegang tot je locatie. Zet die aan in de instellingen van je telefoon.");
+      if (pos === "unavailable") return setNote("Je locatie kon niet worden bepaald. Probeer het buiten of bij een raam opnieuw.");
+      await deliver({ v: 1, type: "location", location: pos });
+    } catch {
+      setNote("Je locatie kon niet worden verstuurd. Probeer het opnieuw.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function remove(item: Shown) {
+    setSelected(null);
+    const ok = await confirm("Bericht verwijderen", "Het bericht verdwijnt voor iedereen in dit gesprek. Dat kan niet ongedaan worden.", "Verwijderen");
+    if (!ok) return;
+    try {
+      await deleteMessage({ id, groupId: item.groupId });
+      setRows((prev) => (prev ?? []).filter((m) => m.groupId !== item.groupId));
+      toast.show({ message: "Bericht verwijderd" });
+    } catch {
+      toast.show({ message: "Verwijderen is niet gelukt" });
+    }
+  }
+
+  function startForward(item: Shown) {
+    setSelected(null);
+    setForwarding(item);
+    setTargets(null);
+    listConversations()
+      .then((list) => setTargets(list.conversations))
+      .catch(() => setTargets([]));
+  }
+
+  // As on the website: the content is encrypted again for the members of the other conversation, and a file gets
+  // a new key and its own copy in that conversation's folder.
+  async function forwardTo(target: Conversation) {
+    const src = forwarding;
+    setForwarding(null);
+    const env = src?.env;
+    if (!src || !env || env.type === "unknown") return;
+    setSending(true);
+    try {
+      if (env.type === "text") await sendTo(target, { v: 1, type: "text", text: env.text, fwd: true });
+      else if (env.type === "location") await sendTo(target, { v: 1, type: "location", location: env.location, fwd: true });
+      else {
+        if (!src.path) throw new Error("no attachment");
+        const { url } = await getAttachmentUrl({ id, path: src.path });
+        const plain = decryptFile(await downloadBytes(url), env.file.nonce, env.file.key);
+        const up = await uploadSealed(target, plain);
+        const file: FileRef = { ...env.file, key: up.key, nonce: up.nonce };
+        await sendTo(target, { v: 1, type: env.type, file, fwd: true }, { attachmentPath: up.path });
+      }
+      tick();
+      toast.show({ message: "Doorgestuurd" });
+      if (target.id === id) await load();
+    } catch {
+      toast.show({ message: "Doorsturen is niet gelukt" });
     } finally {
       setSending(false);
     }
@@ -357,12 +469,13 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
               {isGroup && !item.mine ? <Text className="mb-inline ml-item text-[13px] text-muted-foreground">{item.sender}</Text> : undefined}
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Houd vast om te antwoorden"
+                accessibilityHint="Houd vast voor antwoorden, doorsturen of verwijderen"
                 delayLongPress={300}
                 onLongPress={() => {
                   if (!ready) return;
                   impact();
-                  setReplyTo(item);
+                  setAttach(false);
+                  setSelected(item);
                 }}
                 className={loud ? "gap-stack rounded-card bg-primary px-inset py-stack" : "gap-stack rounded-card bg-card px-inset py-stack"}
               >
@@ -377,6 +490,9 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
                       </Text>
                     ) : undefined}
                   </View>
+                ) : undefined}
+                {item.env && item.env.type !== "unknown" && item.env.fwd ? (
+                  <Text className={`text-[13px] italic ${quiet}`}>Doorgestuurd</Text>
                 ) : undefined}
                 <Body item={item} conversationId={id} ink={ink} />
               </Pressable>
@@ -395,6 +511,37 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
           </Text>
         ) : undefined}
         {note ? <Text className="text-[15px] leading-[20px] text-foreground">{note}</Text> : undefined}
+        {selected ? (
+          <View className="gap-stack">
+            <Text numberOfLines={1} className="text-[13px] text-muted-foreground">
+              {selected.mine ? "Jouw bericht" : selected.sender}: {previewOf(selected.env)}
+            </Text>
+            <View className="flex-row flex-wrap gap-stack">
+              <Button
+                variant="tinted"
+                onPress={() => {
+                  setReplyTo(selected);
+                  setSelected(null);
+                }}
+              >
+                Antwoorden
+              </Button>
+              {selected.env && selected.env.type !== "unknown" ? (
+                <Button variant="tinted" onPress={() => startForward(selected)}>
+                  Doorsturen
+                </Button>
+              ) : undefined}
+              {selected.mine ? (
+                <Button variant="tinted" onPress={() => void remove(selected)}>
+                  Verwijderen
+                </Button>
+              ) : undefined}
+              <Button variant="ghost" accessibilityLabel="Acties sluiten" onPress={() => setSelected(null)}>
+                Sluiten
+              </Button>
+            </View>
+          </View>
+        ) : undefined}
         {replyTo ? (
           <View className="flex-row items-center gap-item">
             <View className="flex-1">
@@ -411,29 +558,45 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
           </View>
         ) : undefined}
         {attach ? (
-          canPickPhotos ? (
-            <View className="flex-row gap-stack">
-              <Button variant="tinted" className="flex-1" onPress={() => void sendPhoto("library")}>
-                Foto kiezen
+          <View className="flex-row flex-wrap gap-stack">
+            {canPickPhotos ? (
+              <>
+                <Button variant="tinted" onPress={() => void sendPhoto("library")}>
+                  Foto kiezen
+                </Button>
+                <Button variant="tinted" onPress={() => void sendPhoto("camera")}>
+                  Foto maken
+                </Button>
+              </>
+            ) : undefined}
+            {canPickDocuments ? (
+              <Button variant="tinted" onPress={() => void sendDocument()}>
+                Document
               </Button>
-              <Button variant="tinted" className="flex-1" onPress={() => void sendPhoto("camera")}>
-                Foto maken
+            ) : undefined}
+            {canShareLocation ? (
+              <Button variant="tinted" accessibilityHint="Verstuurt waar je nu bent, één keer" onPress={() => void sendLocation()}>
+                Mijn locatie
               </Button>
-            </View>
-          ) : (
-            <Text className="text-[15px] leading-[20px] text-muted-foreground">Foto's versturen kan in deze versie van de app niet.</Text>
-          )
+            ) : undefined}
+            {!canPickPhotos && !canPickDocuments && !canShareLocation ? (
+              <Text className="text-[15px] leading-[20px] text-muted-foreground">Bijlagen versturen kan in deze versie van de app niet.</Text>
+            ) : undefined}
+          </View>
         ) : undefined}
         <View className="flex-row items-end gap-stack">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Foto toevoegen"
+            accessibilityLabel="Bijlage toevoegen"
             accessibilityState={{ disabled: !ready, expanded: attach }}
             disabled={!ready}
-            onPress={() => setAttach((v) => !v)}
+            onPress={() => {
+              setSelected(null);
+              setAttach((v) => !v);
+            }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-card bg-secondary active:opacity-80"
           >
-            <SymbolView {...symbolProps("photo.on.rectangle")} size={22} tintColor={ready ? colors.primary : colors.mutedForeground} />
+            <SymbolView {...symbolProps("paperclip")} size={22} tintColor={ready ? colors.primary : colors.mutedForeground} />
           </Pressable>
           <TextInput
             className="max-h-[120px] min-h-[44px] flex-1 rounded-card bg-input px-inset py-[11px] text-[17px] text-foreground"
@@ -460,6 +623,47 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
           </Pressable>
         </View>
       </View>
+      <Modal visible={forwarding !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setForwarding(null)}>
+        <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === "ios" ? 12 : insets.top + 12 }}>
+          <Text className="px-margin pb-stack text-[22px] font-bold text-foreground">Doorsturen naar</Text>
+          <FlatList
+            data={targets ?? []}
+            keyExtractor={(c) => c.id}
+            contentContainerStyle={{ paddingBottom: 16 }}
+            ListEmptyComponent={
+              <Text className="px-margin py-stack text-[15px] leading-[20px] text-muted-foreground">
+                {targets === null ? "Gesprekken laden…" : "Geen gesprekken om naar door te sturen."}
+              </Text>
+            }
+            renderItem={({ item: c }) => {
+              const name = titleOf(c, userId);
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Doorsturen naar ${name}`}
+                  onPress={() => void forwardTo(c)}
+                  className="min-h-[60px] flex-row items-center gap-item px-margin active:bg-secondary"
+                >
+                  <Avatar name={name} url={c.type === "direct" ? c.members.find((m) => m.userId !== userId)?.avatarUrl : undefined} />
+                  <View className="flex-1">
+                    <Text numberOfLines={1} className="text-[17px] text-foreground">
+                      {name}
+                    </Text>
+                    <Text numberOfLines={1} className="text-[15px] text-muted-foreground">
+                      {c.type === "group" ? `Groep, ${c.members.length} leden` : "Versleuteld gesprek"}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            }}
+          />
+          <View style={{ paddingBottom: insets.bottom + 12 }} className="px-margin pt-stack">
+            <Button variant="tinted" className="min-h-[52px]" onPress={() => setForwarding(null)}>
+              Annuleren
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -509,12 +713,42 @@ function Body({ item, conversationId, ink }: { item: Shown; conversationId: stri
   }
   // A document, or a picture type this phone cannot draw.
   const file = env.type === "image" || env.type === "file" ? env.file : undefined;
+  return <FileBody conversationId={conversationId} path={item.path} file={file} />;
+}
+
+/** A document: fetched as ciphertext, opened with the key from the message, handed to the phone to open or keep. */
+function FileBody({ conversationId, path, file }: { conversationId: string; path: string | null; file: FileRef | undefined }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const can = canOpenDocuments && file !== undefined && path !== null;
+  async function open() {
+    if (!file || !path) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { url } = await getAttachmentUrl({ id: conversationId, path });
+      const plain = decryptFile(await downloadBytes(url), file.nonce, file.key);
+      if (!(await openDocument(plain, file.name, file.mime))) setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <View className="gap-inline">
-      <Text className="text-[17px] leading-[22px] text-foreground">{file?.name ?? "Bestand"}</Text>
-      <Text className="text-[15px] leading-[20px] text-muted-foreground">
-        {[humanSize(file?.size), "Openen kan op valvora.nl"].filter(Boolean).join(". ")}
-      </Text>
+    <View className="gap-stack">
+      <View className="gap-inline">
+        <Text className="text-[17px] leading-[22px] text-foreground">{file?.name ?? "Bestand"}</Text>
+        {humanSize(file?.size) ? <Text className="text-[15px] leading-[20px] text-muted-foreground">{humanSize(file?.size)}</Text> : undefined}
+      </View>
+      {failed ? <Text className="text-[15px] leading-[20px] text-foreground">Het bestand kon niet worden geopend.</Text> : undefined}
+      {can ? (
+        <Button variant="tinted" disabled={busy} accessibilityLabel={`${file?.name ?? "Bestand"} openen`} onPress={() => void open()}>
+          {busy ? "Ontsleutelen…" : "Openen"}
+        </Button>
+      ) : (
+        <Text className="text-[15px] leading-[20px] text-muted-foreground">Openen kan in deze versie van de app niet.</Text>
+      )}
     </View>
   );
 }

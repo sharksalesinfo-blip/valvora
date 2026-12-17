@@ -2,7 +2,7 @@
   "expo": {
     "name": "valvora",
     "slug": "p8b5d1460a71c4ebb8546c36330ff374d",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -46,11 +46,21 @@
           "cameraPermission": "valvora gebruikt de camera om een foto te maken die je versleuteld verstuurt of als profielfoto gebruikt.",
           "microphonePermission": false
         }
+      ],
+      "expo-sharing",
+      "expo-document-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "valvora leest je locatie alleen op het moment dat je hem in een gesprek deelt, en verstuurt hem versleuteld.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "android": {
       "package": "app.valvoranl.ft4m2z",
-      "versionCode": 3
+      "versionCode": 4
     }
   }
 }

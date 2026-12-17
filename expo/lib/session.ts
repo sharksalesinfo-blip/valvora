@@ -56,9 +56,16 @@ function expiry(token: string): number {
 
 let refreshing: Promise<string | null> | null = null;
 
+// An account that is being created (lib/signup.ts): its token is used for the few calls that set it up, before
+// it is stored as this phone's account.
+let pending: StoredAccount | null = null;
+export function setPendingAccount(account: StoredAccount | null): void {
+  pending = account;
+}
+
 export async function getAccessToken(): Promise<string | null> {
   await ensureLoaded();
-  if (state.status !== "linked") return null;
+  if (state.status !== "linked") return pending?.accessToken ?? null;
   const { account } = state;
   if (expiry(account.accessToken) - 60 > Date.now() / 1000) return account.accessToken;
   refreshing ??= (async () => {

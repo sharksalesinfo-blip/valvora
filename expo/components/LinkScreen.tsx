@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { JoinForm } from "@/components/JoinForm";
 import { PairingQr } from "@/components/PairingQr";
 import { RecoverForm } from "@/components/RecoverForm";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +29,7 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
   const toast = useToast();
   const [failed, setFailed] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const [joining, setJoining] = useState(false);
   // One throwaway key pair and pairing id per visit; they never leave memory.
   const [attempt, setAttempt] = useState(0);
   const pairing = useMemo(() => {
@@ -63,7 +65,7 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
     }
   }, [pairing]);
 
-  const waiting = canStoreAccount && isBackendAvailable() && !failed && !recovering;
+  const waiting = canStoreAccount && isBackendAvailable() && !failed && !recovering && !joining;
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => void poll(), 2500);
@@ -86,7 +88,12 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
     >
       <Text className="text-[15px] font-semibold tracking-[3px] text-primary">valvora</Text>
 
-      {recovering ? (
+      {joining ? (
+        <View className="flex-1">
+          <Text className="mb-item mt-group text-[34px] font-bold leading-[41px] text-foreground">Nieuw account</Text>
+          <JoinForm onCancel={() => setJoining(false)} />
+        </View>
+      ) : recovering ? (
         <View className="flex-1">
           <Text className="mb-item mt-group text-[34px] font-bold leading-[41px] text-foreground">Account herstellen</Text>
           <RecoverForm onCancel={() => setRecovering(false)} />
@@ -148,6 +155,9 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
                 ) : undefined}
                 <Button variant="ghost" className="min-h-[44px]" onPress={() => setRecovering(true)}>
                   Ik heb een herstelcode
+                </Button>
+                <Button variant="ghost" className="min-h-[44px]" onPress={() => setJoining(true)}>
+                  Ik heb een uitnodiging
                 </Button>
                 <Text className="text-[13px] leading-[18px] text-muted-foreground">
                   Staat de website op dezelfde telefoon? Kopieer de code en plak hem daar. Na het koppelen is de
