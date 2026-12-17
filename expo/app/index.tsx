@@ -1,210 +1,162 @@
-import { requireOptionalNativeModule } from "expo";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlatList, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PairingQr } from "@/components/PairingQr";
+import { LinkScreen } from "@/components/LinkScreen";
+import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
-import { claimDeviceLink } from "@/lib/api.gen";
-import { buildPairingCode, newKeyPair, newPairingId, openHandover, publicKeyFingerprint, publicKeyFromPrivate } from "@/lib/crypto";
-import { success, tick } from "@/lib/haptics";
-import { accountPersists, canStoreAccount, clearAccount, loadAccount, saveAccount, type StoredAccount } from "@/lib/key-store";
-import { isBackendAvailable } from "@/lib/lovable-api";
+import { listConversations } from "@/lib/api.gen";
+import { type Conversation, isUnread, loadLastRead, shortTime, titleOf } from "@/lib/chat-store";
+import { useSessionState } from "@/lib/session";
+import { useThemeColors } from "@/lib/theme";
 
-type Clipboard = typeof import("expo-clipboard");
-const clipboard: Clipboard | null =
-  Platform.OS === "web" || requireOptionalNativeModule("ExpoClipboard")
-    ? (require("expo-clipboard") as Clipboard)
-    : null;
+export default function HomeScreen() {
+  const session = useSessionState();
+  if (session.status === "loading") return <View className="flex-1 bg-background" />;
+  if (session.status === "unlinked") {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <LinkScreen {...(session.expired ? { expired: true } : {})} />
+      </>
+    );
+  }
+  return <Conversations userId={session.account.userId} />;
+}
 
-type Phase = "loading" | "unlinked" | "linked";
-
-export default function LinkScreen() {
+function Conversations({ userId }: { userId: string }) {
+  const router = useRouter();
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const toast = useToast();
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [account, setAccount] = useState<StoredAccount | null>(null);
+  const [items, setItems] = useState<Conversation[] | null>(null);
+  const [lastRead, setLastRead] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
-  const [confirmUnlink, setConfirmUnlink] = useState(false);
-  // One throwaway key pair and pairing id per visit; they never leave memory.
-  const [attempt, setAttempt] = useState(0);
-  const pairing = useMemo(() => {
-    void attempt;
-    const keys = newKeyPair();
-    const id = newPairingId();
-    return { id, privateKey: keys.privateKey, code: buildPairingCode(id, keys.publicKey) };
-  }, [attempt]);
-  const busy = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const alive = useRef(true);
+
+  const load = useCallback(async () => {
+    try {
+      const [res, read] = await Promise.all([listConversations(), loadLastRead(userId)]);
+      if (!alive.current) return;
+      setItems(res.conversations);
+      setLastRead(read);
+      setFailed(false);
+    } catch {
+      if (alive.current) setFailed(true);
+    }
+  }, [userId]);
 
   useEffect(() => {
-    void loadAccount().then((a) => {
-      setAccount(a);
-      setPhase(a ? "linked" : "unlinked");
-    });
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
   }, []);
 
-  const poll = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      const res = await claimDeviceLink({ id: pairing.id });
-      if (!res.ready || !res.ciphertext || !res.nonce || !res.senderPublicKey) return;
-      const payload = openHandover(
-        { ciphertext: res.ciphertext, nonce: res.nonce, senderPublicKey: res.senderPublicKey },
-        pairing.privateKey,
-      );
-      const next: StoredAccount = {
-        userId: payload.user_id,
-        privateKey: payload.private_key,
-        refreshToken: payload.refresh_token,
-        accessToken: payload.access_token,
-      };
-      await saveAccount(next);
-      success();
-      setAccount(next);
-      setPhase("linked");
-    } catch {
-      setFailed(true);
-    } finally {
-      busy.current = false;
-    }
-  }, [pairing]);
-
-  const waiting = phase === "unlinked" && canStoreAccount && isBackendAvailable() && !failed;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => void poll(), 2500);
-    return () => clearInterval(timer);
-  }, [waiting, poll]);
-
-  const qrSize = Math.min(width - 40, 300);
+  // Fresh on every return to this screen, and every few seconds while it is in view.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      const timer = setInterval(() => void load(), 8000);
+      return () => clearInterval(timer);
+    }, [load]),
+  );
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{
-        paddingTop: insets.top + 20,
-        paddingBottom: insets.bottom + 32,
-        paddingHorizontal: 20,
-        flexGrow: 1,
-      }}
-    >
-      <Text className="text-[15px] font-semibold tracking-[3px] text-primary">valvora</Text>
-
-      {phase === "linked" && account ? (
-        <View className="flex-1 justify-between">
-          <View>
-            <Text className="mt-group text-[34px] font-bold leading-[41px] text-foreground">
-              Deze telefoon is gekoppeld
-            </Text>
-            <Text className="mt-item text-[17px] leading-[22px] text-muted-foreground">
-              Je sleutel staat nu op deze telefoon. Vergelijk hem met de sleutel-fingerprint die je op de website
-              bij Profiel zag.
-            </Text>
-            <Text
-              selectable
-              className="mt-group text-[22px] leading-[32px] text-foreground"
-              style={{ fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontVariant: ["tabular-nums"] }}
-            >
-              {publicKeyFingerprint(publicKeyFromPrivate(account.privateKey))}
-            </Text>
-            {accountPersists ? undefined : (
-              <Text className="mt-group text-[15px] leading-[20px] text-muted-foreground">
-                Hier wordt de sleutel niet bewaard: na herladen is de koppeling weg. Op een geïnstalleerde telefoon
-                blijft hij veilig opgeslagen.
-              </Text>
-            )}
-          </View>
-          <View className="mt-pause gap-item">
-            {confirmUnlink ? (
-              <Text className="text-[15px] leading-[20px] text-muted-foreground">
-                Ontkoppelen wist de sleutel van deze telefoon. Zonder herstelcode kom je dan niet meer bij dit account.
-              </Text>
-            ) : undefined}
-            <Button
-              variant="ghost"
-              className="min-h-[52px]"
-              onPress={() => {
-                if (!confirmUnlink) {
-                  setConfirmUnlink(true);
-                  return;
-                }
-                void clearAccount().then(() => {
-                  setAccount(null);
-                  setConfirmUnlink(false);
-                  setAttempt((n) => n + 1);
-                  setPhase("unlinked");
-                });
-              }}
-            >
-              {confirmUnlink ? "Ja, sleutel wissen" : "Ontkoppelen"}
-            </Button>
-          </View>
-        </View>
-      ) : (
-        <View className="flex-1">
-          <Text className="mt-group text-[34px] font-bold leading-[41px] text-foreground">Koppel deze telefoon</Text>
-          <Text className="mt-item text-[17px] leading-[22px] text-muted-foreground">
-            Open valvora.nl, ga naar Profiel en kies Telefoon koppelen. Scan daar deze code.
-          </Text>
-
-          {phase === "loading" ? (
-            <View className="mt-group rounded-card bg-muted" style={{ width: qrSize, height: qrSize }} />
-          ) : !canStoreAccount ? (
-            <Text className="mt-group text-[17px] leading-[22px] text-foreground">
-              Deze versie van de app kan je sleutel niet veilig bewaren. Installeer de nieuwste versie en probeer het
-              opnieuw.
-            </Text>
+    <>
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: "Gesprekken",
+          headerLargeTitleEnabled: true,
+          headerShadowVisible: false,
+          headerTintColor: colors.primary,
+          headerTitleStyle: { color: colors.foreground },
+          headerLargeTitleStyle: { color: colors.foreground },
+          headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+      <HeaderActions actions={[{ icon: "person.crop.circle", label: "Account", onPress: () => router.push("/account") }]} />
+      <FlatList
+        className="flex-1 bg-background"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32, flexGrow: 1 }}
+        data={items ?? []}
+        keyExtractor={(c) => c.id}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.primary}
+            onRefresh={() => {
+              setRefreshing(true);
+              void load().finally(() => setRefreshing(false));
+            }}
+          />
+        }
+        ItemSeparatorComponent={Separator}
+        ListEmptyComponent={
+          items === null && !failed ? (
+            <View className="gap-item px-margin pt-inset">
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} className="h-[56px] rounded-control bg-muted" />
+              ))}
+            </View>
+          ) : failed && items === null ? (
+            <View className="gap-item px-margin pt-group">
+              <Text className="text-[17px] leading-[22px] text-foreground">Je gesprekken konden niet geladen worden.</Text>
+              <Button className="min-h-[52px]" onPress={() => void load()}>
+                Opnieuw proberen
+              </Button>
+            </View>
           ) : (
-            <>
-              <View className="mt-group items-center">
-                <PairingQr value={pairing.code} size={qrSize} />
-              </View>
-              <Text className="mt-inset text-center text-[15px] leading-[20px] text-muted-foreground">
-                {!isBackendAvailable()
-                  ? "De server is hier niet bereikbaar. Koppelen kan in de geïnstalleerde app."
-                  : failed
-                    ? "Koppelen is niet gelukt. Maak een nieuwe code en probeer het opnieuw."
-                    : "Wacht op de website…"}
+            <View className="px-margin pt-group">
+              <Text className="text-[17px] leading-[22px] text-foreground">Nog geen gesprekken</Text>
+              <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
+                Een nieuw gesprek begin je op valvora.nl. Het verschijnt daarna hier.
               </Text>
-              <View className="mt-group gap-item">
-                {failed ? (
-                  <Button
-                    className="min-h-[52px]"
-                    onPress={() => {
-                      setFailed(false);
-                      setAttempt((n) => n + 1);
-                    }}
-                  >
-                    Nieuwe code
-                  </Button>
-                ) : undefined}
-                {clipboard ? (
-                  <Button
-                    variant={failed ? "ghost" : "default"}
-                    className="min-h-[52px]"
-                    onPress={() => {
-                      void clipboard.setStringAsync(pairing.code).then(() => {
-                        tick();
-                        toast.show({ message: "Koppelcode gekopieerd" });
-                      });
-                    }}
-                  >
-                    Kopieer code
-                  </Button>
-                ) : undefined}
-                <Text className="text-[13px] leading-[18px] text-muted-foreground">
-                  Staat de website op dezelfde telefoon? Kopieer de code en plak hem daar. Na het koppelen is de
-                  website op dat apparaat uitgelogd; je account staat dan hier.
+            </View>
+          )
+        }
+        renderItem={({ item }) => {
+          const unread = isUnread(item, userId, lastRead);
+          const title = titleOf(item, userId);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unread ? `${title}, nieuw bericht` : title}
+              className="min-h-[68px] flex-row items-center gap-item px-margin active:bg-secondary"
+              onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.id } })}
+            >
+              <View className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary">
+                <Text className="text-[17px] font-semibold text-foreground">{title.trim().charAt(0).toUpperCase()}</Text>
+              </View>
+              <View className="flex-1">
+                <Text numberOfLines={1} className={unread ? "text-[17px] font-bold text-foreground" : "text-[17px] text-foreground"}>
+                  {title}
+                </Text>
+                <Text numberOfLines={1} className={unread ? "text-[15px] text-primary" : "text-[15px] text-muted-foreground"}>
+                  {unread ? "Nieuw bericht" : item.lastMessageAt ? (item.type === "group" ? "Groep" : "Versleuteld gesprek") : "Nog geen berichten"}
                 </Text>
               </View>
-            </>
-          )}
-        </View>
-      )}
-    </ScrollView>
+              <View className="items-end gap-inline">
+                {item.lastMessageAt ? (
+                  <Text className={unread ? "text-[13px] text-primary" : "text-[13px] text-muted-foreground"}>
+                    {shortTime(item.lastMessageAt)}
+                  </Text>
+                ) : undefined}
+                {unread ? <View className="h-[10px] w-[10px] rounded-full bg-primary" /> : undefined}
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+    </>
   );
+}
+
+function Separator() {
+  return <View className="ml-[76px] h-hairline bg-border" />;
 }

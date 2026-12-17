@@ -33,10 +33,13 @@ export async function startHandover(userId: string, code: PairingCode): Promise<
   await sodiumReady();
   const privateKey = await loadPrivateKey(userId);
   if (!privateKey) throw new Error("Geen sleutel op dit apparaat");
-  // A fresh session, then no refresh on this device: the phone must be the next to use the refresh token.
-  const { data, error } = await supabase.auth.refreshSession();
-  if (error || !data.session || data.session.user.id !== userId) throw new Error("Sessie kon niet vernieuwd worden");
+  // The current session, then no refresh on this device: the phone must be the next to use the refresh token.
   await supabase.auth.stopAutoRefresh();
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session || data.session.user.id !== userId) {
+    await supabase.auth.startAutoRefresh();
+    throw new Error("Je bent niet meer aangemeld. Laad de pagina opnieuw.");
+  }
 
   const b64 = (b: Uint8Array) => sodium.to_base64(b, sodium.base64_variants.ORIGINAL);
   const eph = sodium.crypto_box_keypair();

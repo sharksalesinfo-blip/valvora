@@ -1,6 +1,8 @@
 // lovable-skill: expo-backend-api@11. A newer skill release replaces this file; extend behavior in app code.
 import { useEffect, useState, type ReactNode } from "react";
-import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { useThemeColors } from "../lib/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -16,7 +18,7 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
   const [updateAvailable, setUpdateAvailable] = useState(isUpdateAvailable);
   // Dismissed for this app session only; the notice returns at the next launch.
   const [dismissed, setDismissed] = useState(false);
-  const dark = useColorScheme() === "dark";
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -41,9 +43,9 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
         {updateAvailable && !dismissed ? (
           <View
             accessibilityLiveRegion="polite"
-            style={[styles.notice, dark && styles.noticeDark, { paddingTop: insets.top + 12 }]}
+            style={[styles.notice, { backgroundColor: colors.card },{ paddingTop: insets.top + 12 }]}
           >
-            <Text style={[styles.noticeText, dark && styles.noticeTextDark]}>
+            <Text style={[styles.noticeText, { color: colors.foreground }]}>
               A newer version of this app is available in the app store.
             </Text>
             <Pressable
@@ -53,7 +55,7 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
               onPress={() => setDismissed(true)}
               style={styles.noticeButton}
             >
-              <Text style={[styles.noticeButtonText, dark && styles.noticeButtonTextDark]}>Dismiss</Text>
+              <Text style={[styles.noticeButtonText, { color: colors.primary }]}>Dismiss</Text>
             </Pressable>
           </View>
         ) : null}
@@ -63,11 +65,11 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <View style={[styles.screen, dark && styles.screenDark]}>
-      <Text accessibilityRole="header" style={[styles.title, dark && styles.titleDark]}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.foreground }]}>
         Update required
       </Text>
-      <Text style={[styles.body, dark && styles.bodyDark]}>
+      <Text style={[styles.body, { color: colors.mutedForeground }]}>
         This version of the app is no longer supported. Install the latest version from the app store to continue.
       </Text>
     </View>

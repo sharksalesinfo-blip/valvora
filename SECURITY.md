@@ -111,3 +111,15 @@ Loop deze vijf punten af **vóór** je de fork live zet. Punt 1 is niet-overslaa
 ## Bijlage — discrepanties tussen aanname en code
 
 Tijdens het opstellen geen discrepanties gevonden tussen wat in eerdere iteraties is gecommuniceerd en wat de code werkelijk doet. `notify` is bewust het enige pad dat pushes kan versturen, en doet dat alleen na een server-side membership-check op `conversation_members`. Er bestaat geen ongeautoriseerd "all-subscriptions"-pad.
+
+## Telefoon-app (iOS/Android) — aanvulling
+
+- **Zelfde versleuteling.** De telefoon-app gebruikt dezelfde primitives en hetzelfde formaat als de website (`crypto_box`, nonce per bericht), in pure JavaScript (`tweetnacl`). Een test in de repo controleert dit tegen libsodium in beide richtingen.
+- **Koppelen is verhuizen.** Via Profiel → Telefoon koppelen gaan je privésleutel en je aanmelding versleuteld naar de telefoon; de server slaat alleen die versleutelde overdracht op, maximaal 5 minuten, en geeft hem één keer uit. Daarna is de website op dat apparaat uitgelogd. Er is nog steeds geen multi-device.
+- **Opslag op de telefoon.** Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), niet in een back-up naar een ander toestel. Uitloggen op de telefoon wist de sleutel; zonder herstelcode is het account dan weg.
+- **Wie de koppelcode scant, bepaalt waar het account heen gaat.** Koppel alleen een code van je eigen telefoon: wie jou een vreemde koppelcode laat invoeren, krijgt je account.
+- **Nieuwe metadata op de server:** het bestaan en tijdstip van een koppelpoging (`device_links`). Geen inhoud, geen sleutel.
+- **Meldingen:** de telefoon-app stuurt en ontvangt in deze versie geen meldingen.
+- **Forken:** de telefoon-app heeft, net als de website, een eigen backend nodig; de fork-guard beschermt alleen de website.
+
+Details: `docs/PROJECT_REFERENCE.md`.

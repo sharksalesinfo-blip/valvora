@@ -116,6 +116,19 @@ export function markStatus(input: MarkStatusInput): Promise<MarkStatusOutput> {
   return api.post<MarkStatusOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/status`, rest);
 }
 
+export interface RefreshSessionInput {
+  refreshToken: string;
+}
+export interface RefreshSessionOutput {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+}
+export function refreshSession(input: RefreshSessionInput): Promise<RefreshSessionOutput> {
+  return api.post<RefreshSessionOutput>(`/api/public/session`, input);
+}
+
 export interface SendMessageInput {
   id: string;
   /**

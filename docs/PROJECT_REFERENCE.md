@@ -1,0 +1,67 @@
+# valvora — projectreferentie
+
+Lees dit vóór elke wijziging aan architectuur, datamodel, rechten/RLS, functies, secrets of security, en werk het in dezelfde wijziging bij. Het beveiligingsmodel zelf (wat wel en niet beschermd is) staat in `SECURITY.md`.
+
+## Onderdelen
+
+| Onderdeel | Waar | Rol |
+| --- | --- | --- |
+| Website / PWA | `src/` (TanStack Start) | Alle functies. Privésleutel in IndexedDB. Praat direct met de database onder RLS, plus server functions in `src/lib/*.functions.ts`. |
+| Telefoon-app | `expo/` (Expo, iOS + Android) | v1: koppelen, gesprekkenlijst, tekst lezen en sturen, uitloggen. Privésleutel en sessie in Keychain/Keystore (`expo-secure-store`). |
+| Telefoon-API | `src/routes/api/public/*` | De enige weg van de telefoon naar data. Getypeerde operaties; `expo/lib/api.gen.ts` en `api-contract.json` worden gegenereerd (`bun run gen:api`), nooit met de hand bewerken. |
+| Push (web) | `supabase/functions/notify` | Enige push-pad. Inhoudsloos ("Nieuw bericht"). Controleert JWT en lidmaatschap. |
+
+## Identiteit en sessies
+
+- Accounts zijn anonieme aanmeldingen via een uitnodiging. Geen e-mail, geen wachtwoord.
+- Identiteit = sessie op het apparaat + privésleutel op het apparaat. Er is geen multi-device.
+- **Telefoon koppelen is verhuizen, niet toevoegen.** De website draagt sleutel én sessie over; daarna is de website op dat apparaat uitgelogd. Een tweede, eigen sessie voor de telefoon is onderzocht en niet gebouwd: sessies aanmaken met de serversleutel is op dit platform geblokkeerd.
+- De telefoon genereert nooit een sleutelpaar voor een account en schrijft nooit `profiles.public_key`. Wijkt de sleutel op de telefoon af van de gepubliceerde sleutel, dan staat versturen uit.
+
+## Koppelen (telefoon ⇄ website)
+
+1. Telefoon maakt een wegwerp-sleutelpaar en een willekeurig id van 128 bits (systeem-RNG) en toont `valvora-link:1:<id>:<publieke sleutel>` als QR en als tekst.
+2. Website (Profiel → Telefoon koppelen, `src/lib/device-link.ts`) versleutelt `{ user_id, private_key, refresh_token, access_token }` met `crypto_box` naar die sleutel en schrijft alleen de ciphertext in `device_links`.
+3. Telefoon haalt de rij op via `claimDeviceLink`, ontsleutelt en bewaart alles in de beveiligde opslag.
+4. Website ziet `claimed_at`, logt lokaal uit (sessie wordt niet ingetrokken).
+
+De server ziet de sleutel en de tokens nooit in leesbare vorm. Niets uit dit pad wordt gelogd.
+
+## Telefoon-API: operaties
+
+Alle operaties verifiëren de bearer met `auth.getClaims()` (`src/lib/supabase-auth-api.server.ts`) en draaien als de aanroeper, dus onder RLS. Geen service role voor leeswerk.
+
+| Operatie | Auth | Controle |
+| --- | --- | --- |
+| `getMe`, `listConversations`, `listMessages` | bearer | RLS; `listMessages` filtert op `recipient_id = aanroeper` |
+| `sendMessage` | bearer | aanroeper is lid, elke ontvanger is lid, geen dubbele ontvangers; `sender_id` komt uit het token; type altijd `text`; roept daarna `notify` aan als de aanroeper |
+| `markStatus` | bearer | RLS (alleen voor ontvangen berichten); leesbevestigingen-schakelaar wordt server-side toegepast |
+| `claimDeviceLink` | **geen** | Bewust publiek: een telefoon die gekoppeld wordt heeft nog geen sessie. Eigen controle: eenmalige atomische claim in de database (`claim_device_link`), id van 128 bits, 5 minuten geldig, rij wordt bij ophalen leeggemaakt, bevat alleen ciphertext. |
+| `refreshSession` | **geen** | Bewust publiek: het toegangstoken is dan meestal verlopen. Het refresh-token in de body is het bewijs; de auth-server verifieert en roteert het. |
+
+## Datamodel (toevoegingen voor de telefoon)
+
+- `device_links` (id, owner_id, ciphertext, nonce, sender_public_key, created_at, expires_at, claimed_at)
+  - RLS: eigenaar mag aanmaken, verwijderen en de metadata lezen. Kolomrechten: `ciphertext`, `nonce` en `sender_public_key` zijn voor niemand terug te lezen; geen UPDATE.
+  - Trigger `device_links_set_expiry` zet `expires_at` altijd server-side op 5 minuten.
+  - `claim_device_link(_id)`: SECURITY DEFINER, alleen uitvoerbaar door `service_role` (EXECUTE ingetrokken voor PUBLIC, anon, authenticated; controleert `auth.role()`). Ruimt rijen ouder dan een uur op.
+- Geen bestaande tabel, kolom of policy is gewijzigd.
+
+## Crypto
+
+- Website: `libsodium-wrappers-sumo` (`src/lib/crypto.ts`). Telefoon: `tweetnacl` + `@noble/hashes` (`expo/lib/crypto-core.ts`), omdat de telefoon geen WebAssembly heeft.
+- Zelfde primitives en formaat: `crypto_box` voor berichten, base64 (standaard, met padding), nonce van 24 bytes per rij in een eigen kolom, v1-envelope, één rij per lid.
+- `expo/lib/crypto-core.test.ts` bewijst de compatibiliteit tegen libsodium in beide richtingen (`bun test` in `expo/`). Laat die test staan en draai hem bij elke cryptowijziging.
+
+## Secrets
+
+Alleen server-side: `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`. De telefoon-app bevat geen geheimen.
+
+## Bekende grenzen (telefoon v1)
+
+- Geen meldingen op de telefoon: geen lokale en geen remote push. De app ververst terwijl hij open is (lijst elke 8 s, gesprek elke 4 s).
+- Afbeeldingen, bestanden en locaties tonen alleen een verwijzing naar de website.
+- Gesprekken starten, contacten, verificatie-QR en herstelcode zitten alleen in de website.
+- Ongelezen-status staat alleen op het toestel, net als op de website.
+- Een bearer die niet de vorm van een token heeft geeft 500 in plaats van 401 (afgewezen, geen data).
+- De fork-guard geldt alleen voor de website; de telefoon-app gebruikt hem niet.

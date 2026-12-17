@@ -392,6 +392,56 @@
       }
     },
     {
+      "name": "refreshSession",
+      "method": "POST",
+      "path": "/api/public/session",
+      "file": "src/routes/api/public/session.ts",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "userId",
+          "accessToken",
+          "refreshToken",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "sendMessage",
       "method": "POST",
       "path": "/api/public/conversations/$id/messages",
@@ -477,6 +527,7 @@
     "src/routes/api/public/conversations.ts": "sha256:02b9e18f53409d2ae83c6d54461d03ac52701971b85e426493e199c09202412c",
     "src/routes/api/public/device-link.ts": "sha256:f901fbe478e8c0fe8f461ab16afabdbf653b05676378863c60d2d4eaefa320ea",
     "src/routes/api/public/me.ts": "sha256:e881829f3a45e908da9859559b1baa12dbc28007eb7732b299cb241ad8c8fee1",
+    "src/routes/api/public/session.ts": "sha256:b35252d12e4e3b6c64a53a9ef95e2e31bf8968e881815b2e8e917dfc541fe81d",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }
