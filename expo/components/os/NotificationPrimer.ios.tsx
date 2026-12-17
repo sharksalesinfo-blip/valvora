@@ -20,7 +20,7 @@ import { type NotificationPrimerProps, usePrimer } from "./primer";
  * The screen before the system notification prompt: one button, "Continue" (Apple allows no second one).
  * Swiping the sheet away is the way out. It opens itself once, at `when`, and never again after an answer.
  */
-export function NotificationPrimer({ when, symbol, title, body, onAnswer }: NotificationPrimerProps) {
+export function NotificationPrimer({ when, symbol, title, body, continueLabel = "Continue", onAnswer }: NotificationPrimerProps) {
   const c = useThemeColors();
   const primer = usePrimer({ when, onAnswer });
   return (
@@ -40,7 +40,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
             {body}
           </Text>
           <Button onPress={primer.onContinue} modifiers={[buttonStyle("borderedProminent"), controlSize("large"), tint(c.primary)]}>
-            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>Continue</Text>
+            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>{continueLabel}</Text>
           </Button>
         </VStack>
       </BottomSheet>

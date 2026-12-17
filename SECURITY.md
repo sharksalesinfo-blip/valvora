@@ -118,8 +118,10 @@ Tijdens het opstellen geen discrepanties gevonden tussen wat in eerdere iteratie
 - **Koppelen is verhuizen.** Via Profiel → Telefoon koppelen gaan je privésleutel en je aanmelding versleuteld naar de telefoon; de server slaat alleen die versleutelde overdracht op, maximaal 5 minuten, en geeft hem één keer uit. Daarna is de website op dat apparaat uitgelogd. Er is nog steeds geen multi-device.
 - **Opslag op de telefoon.** Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), niet in een back-up naar een ander toestel. Uitloggen op de telefoon wist de sleutel; zonder herstelcode is het account dan weg.
 - **Wie de koppelcode scant, bepaalt waar het account heen gaat.** Koppel alleen een code van je eigen telefoon: wie jou een vreemde koppelcode laat invoeren, krijgt je account.
-- **Nieuwe metadata op de server:** het bestaan en tijdstip van een koppelpoging (`device_links`). Geen inhoud, geen sleutel.
-- **Meldingen:** de telefoon-app stuurt en ontvangt in deze versie geen meldingen.
+- **Nieuwe metadata op de server:** het bestaan en tijdstip van een koppelpoging (`device_links`), en dat een toestel op zijn eigen deurbelkanaal luistert (verbonden of niet). Geen inhoud, geen sleutel.
+- **Meldingen op de telefoon zijn lokaal.** Bij een nieuw bericht stuurt de database een leeg signaal ("er is iets") naar een privékanaal dat alleen de ontvanger kan beluisteren. De telefoon haalt daarna zelf de gesprekkenlijst op en toont zelf een melding met dezelfde neutrale tekst als de website (`"Nieuw bericht"` of `"Nieuw bericht in <groepsnaam>"`): nooit afzender of inhoud. Dit werkt alleen terwijl de app open is of net is weggelegd. **Met de app gesloten komt er geen melding**: remote push naar de telefoon-app is niet gebouwd, omdat niet bevestigd is dat het platform dat ondersteunt. Er worden geen device-tokens opgeslagen en er is geen Apple-, Google- of Expo-pushdienst bij betrokken.
+- **Een bericht vanaf de telefoon** roept, net als de website, `notify` aan; ontvangers op de website krijgen dus de bestaande inhoudsloze web push.
+- **Waarom verhuizen en geen tweede apparaat.** Een tweede, eigen sessie voor de telefoon naast de website vraagt dat de server een sessie voor een bestaand account aanmaakt. Dat is op dit platform geblokkeerd en kon dus niet bewezen worden; daarom draagt de website de bestaande sessie over en logt zichzelf uit.
 - **Forken:** de telefoon-app heeft, net als de website, een eigen backend nodig; de fork-guard beschermt alleen de website.
 
 Details: `docs/PROJECT_REFERENCE.md`.

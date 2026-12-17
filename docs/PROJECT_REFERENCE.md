@@ -9,7 +9,8 @@ Lees dit vóór elke wijziging aan architectuur, datamodel, rechten/RLS, functie
 | Website / PWA | `src/` (TanStack Start) | Alle functies. Privésleutel in IndexedDB. Praat direct met de database onder RLS, plus server functions in `src/lib/*.functions.ts`. |
 | Telefoon-app | `expo/` (Expo, iOS + Android) | v1: koppelen, gesprekkenlijst, tekst lezen en sturen, uitloggen. Privésleutel en sessie in Keychain/Keystore (`expo-secure-store`). |
 | Telefoon-API | `src/routes/api/public/*` | De enige weg van de telefoon naar data. Getypeerde operaties; `expo/lib/api.gen.ts` en `api-contract.json` worden gegenereerd (`bun run gen:api`), nooit met de hand bewerken. |
-| Push (web) | `supabase/functions/notify` | Enige push-pad. Inhoudsloos ("Nieuw bericht"). Controleert JWT en lidmaatschap. |
+| Push (web) | `supabase/functions/notify` | Enige push-pad. Inhoudsloos ("Nieuw bericht"). Controleert JWT en lidmaatschap. Bereikt alleen websites/PWA's, geen telefoon-apps. |
+| Deurbel (telefoon) | trigger `messages_ring_doorbell` + `expo/components/MessageAlerts.tsx` | Leeg signaal op een privékanaal per gebruiker; de telefoon haalt daarna zelf op wat er veranderd is en toont zelf een lokale, inhoudsloze melding. |
 
 ## Identiteit en sessies
 
@@ -45,7 +46,21 @@ Alle operaties verifiëren de bearer met `auth.getClaims()` (`src/lib/supabase-a
   - RLS: eigenaar mag aanmaken, verwijderen en de metadata lezen. Kolomrechten: `ciphertext`, `nonce` en `sender_public_key` zijn voor niemand terug te lezen; geen UPDATE.
   - Trigger `device_links_set_expiry` zet `expires_at` altijd server-side op 5 minuten.
   - `claim_device_link(_id)`: SECURITY DEFINER, alleen uitvoerbaar door `service_role` (EXECUTE ingetrokken voor PUBLIC, anon, authenticated; controleert `auth.role()`). Ruimt rijen ouder dan een uur op.
+- Deurbel voor nieuwe berichten:
+  - Functie `ring_message_doorbell()` (SECURITY DEFINER, `search_path = ''`, EXECUTE ingetrokken voor PUBLIC, anon, authenticated) en trigger `messages_ring_doorbell` (AFTER INSERT op `messages`). Stuurt via `realtime.send` een lege payload, event `messages_changed`, naar het privékanaal `user:<recipient_id>`. Alleen als de ontvanger iemand anders is dan de afzender. Een mislukt signaal blokkeert het opslaan van het bericht niet.
+  - Policy `users read own doorbell topic` op `realtime.messages` (SELECT, `TO authenticated`): alleen het eigen kanaal `user:<auth.uid()>`. Dit is de enige policy in het `realtime`-schema; de bestaande openbare kanalen van de website (`postgres_changes`) zijn er niet door geraakt.
+  - Het signaal bevat geen gesprek, afzender of inhoud. De telefoon vraagt na elk signaal `listConversations` op.
 - Geen bestaande tabel, kolom of policy is gewijzigd.
+
+## Meldingen: stand van zaken
+
+| Waar | Wat | Status |
+| --- | --- | --- |
+| Website / PWA | Web push via `notify`, ook met de site gesloten | Werkt (ongewijzigd) |
+| Telefoon, app open of net weggelegd | Lokale melding door de telefoon zelf na een deurbelsignaal. Tekst gelijk aan de website: "Nieuw bericht" of "Nieuw bericht in <groepsnaam>". Geen melding voor het gesprek dat open op het scherm staat; één melding per gesprek. Toestemming wordt één keer gevraagd, direct na het koppelen. | Gebouwd; signaal en rechten live getest, de melding zelf niet op een toestel getest |
+| Telefoon, app gesloten | Remote push (APNs/FCM/Expo push) | **Niet gebouwd.** De Lovable-documentatie bevestigt alleen geplande/lokale meldingen voor telefoon-apps, geen remote push. Er is daarom geen tabel voor device-tokens en `notify` stuurt niets naar telefoons. |
+
+Hoe lang "net weggelegd" duurt bepaalt het besturingssysteem: het pauzeert de verbinding van een app op de achtergrond na korte tijd (seconden tot enkele minuten). Daarna komt er pas weer een melding als de app geopend wordt.
 
 ## Crypto
 
@@ -59,7 +74,7 @@ Alleen server-side: `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_PUB
 
 ## Bekende grenzen (telefoon v1)
 
-- Geen meldingen op de telefoon: geen lokale en geen remote push. De app ververst terwijl hij open is (lijst elke 8 s, gesprek elke 4 s).
+- Meldingen op de telefoon alleen terwijl de app open is of net is weggelegd (zie "Meldingen: stand van zaken"); geen melding met de app gesloten. Daarnaast ververst de app terwijl hij open is (lijst elke 8 s, gesprek elke 4 s) en bij elk deurbelsignaal.
 - Afbeeldingen, bestanden en locaties tonen alleen een verwijzing naar de website.
 - Gesprekken starten, contacten, verificatie-QR en herstelcode zitten alleen in de website.
 - Ongelezen-status staat alleen op het toestel, net als op de website.

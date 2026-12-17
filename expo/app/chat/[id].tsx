@@ -4,6 +4,7 @@ import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInpu
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
+import { alerts, onDoorbell, setOpenConversation } from "@/lib/alerts";
 import { getMe, listConversations, listMessages, markStatus, sendMessage, type ListMessagesOutput } from "@/lib/api.gen";
 import { type Conversation, markRead, shortTime, titleOf } from "@/lib/chat-store";
 import { decodeEnvelope, decryptMessage, encodeTextEnvelope, encrypt, publicKeyFromPrivate } from "@/lib/crypto";
@@ -94,6 +95,10 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
       .catch(() => alive && setFailed(true));
     void load();
     void markRead(userId, id, new Date().toISOString());
+    // While this conversation is on screen it raises no alert, and the ones already shown for it go away.
+    setOpenConversation(id);
+    void alerts.done(id);
+    const off = onDoorbell(() => void load());
     const timer = setInterval(() => {
       if (AppState.currentState === "active") void load();
     }, 4000);
@@ -102,6 +107,8 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
     });
     return () => {
       alive = false;
+      setOpenConversation(null);
+      off();
       clearInterval(timer);
       sub.remove();
     };

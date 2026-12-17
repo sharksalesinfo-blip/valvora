@@ -11,6 +11,8 @@ export interface NotificationPrimerProps {
   title: string;
   /** What the notifications will do for the person, in a sentence or two. No incentives, no "Allow". */
   body: string;
+  /** The one button's label, in the app's language. */
+  continueLabel?: string;
   /** The answer after the system prompt; false when the sheet was swiped away. */
   onAnswer?: (allowed: boolean) => void;
 }

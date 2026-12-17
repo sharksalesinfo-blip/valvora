@@ -8,6 +8,13 @@
       "when": 1797543849624,
       "tag": "0000_device_links",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797544813723,
+      "tag": "0001_message_doorbell",
+      "breakpoints": true
     }
   ]
 }

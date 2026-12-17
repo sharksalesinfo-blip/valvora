@@ -7,6 +7,7 @@ import { LinkScreen } from "@/components/LinkScreen";
 import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { onDoorbell } from "@/lib/alerts";
 import { listConversations } from "@/lib/api.gen";
 import { type Conversation, isUnread, loadLastRead, shortTime, titleOf } from "@/lib/chat-store";
 import { useSessionState } from "@/lib/session";
@@ -60,7 +61,11 @@ function Conversations({ userId }: { userId: string }) {
     useCallback(() => {
       void load();
       const timer = setInterval(() => void load(), 8000);
-      return () => clearInterval(timer);
+      const off = onDoorbell(() => void load());
+      return () => {
+        clearInterval(timer);
+        off();
+      };
     }, [load]),
   );
 

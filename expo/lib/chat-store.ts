@@ -46,3 +46,30 @@ export function shortTime(iso: string, now = new Date()): string {
   if (d.toDateString() === now.toDateString()) return `${two(d.getHours())}:${two(d.getMinutes())}`;
   return `${two(d.getDate())}-${two(d.getMonth() + 1)}`;
 }
+
+/** Newest message time per conversation, as last seen by the alert check. */
+export type Seen = Record<string, string>;
+
+export function snapshot(list: Conversation[]): Seen {
+  const out: Seen = {};
+  for (const c of list) if (c.lastMessageAt) out[c.id] = c.lastMessageAt;
+  return out;
+}
+
+/**
+ * Conversations that got a message from someone else since `prev`. Nothing on the first look (`prev` null),
+ * nothing for my own messages, and nothing for the conversation that is open on screen.
+ */
+export function arrivals(prev: Seen | null, list: Conversation[], userId: string, openId: string | null): Conversation[] {
+  if (!prev) return [];
+  return list.filter((c) => {
+    if (!c.lastMessageAt || !c.lastSenderId || c.lastSenderId === userId || c.id === openId) return false;
+    const before = prev[c.id];
+    return !before || Date.parse(c.lastMessageAt) > Date.parse(before);
+  });
+}
+
+/** The same neutral line the website's push uses: never a sender, never content. */
+export function alertText(c: Conversation): string {
+  return c.type === "group" && c.name ? `Nieuw bericht in ${c.name.slice(0, 80)}` : "Nieuw bericht";
+}

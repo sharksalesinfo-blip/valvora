@@ -7,7 +7,7 @@ import { space, useThemeColors } from "@/lib/theme";
 import { type NotificationPrimerProps, usePrimer } from "./primer";
 
 /** Android and web: the same one-button sheet as a modal; Android 13+ asks for POST_NOTIFICATIONS after it. */
-export function NotificationPrimer({ when, symbol, title, body, onAnswer }: NotificationPrimerProps) {
+export function NotificationPrimer({ when, symbol, title, body, continueLabel = "Continue", onAnswer }: NotificationPrimerProps) {
   const c = useThemeColors();
   const primer = usePrimer({ when, onAnswer });
   const close = () => {
@@ -22,7 +22,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
         <Text style={[styles.title, { color: c.foreground }]}>{title}</Text>
         <Text style={[styles.body, { color: c.mutedForeground }]}>{body}</Text>
         <Pressable accessibilityRole="button" onPress={primer.onContinue} style={[styles.button, { backgroundColor: c.primary }]}>
-          <Text style={[styles.label, { color: c.primaryForeground }]}>Continue</Text>
+          <Text style={[styles.label, { color: c.primaryForeground }]}>{continueLabel}</Text>
         </Pressable>
       </View>
     </Modal>
