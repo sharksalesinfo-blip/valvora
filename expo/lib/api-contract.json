@@ -3,6 +3,116 @@
   "unknownEnumValue": "__unknown__",
   "operations": [
     {
+      "name": "addContact",
+      "method": "POST",
+      "path": "/api/public/contacts/add",
+      "file": "src/routes/api/public/contacts.add.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "inviteToken": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "handle": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_]{3,20}$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "boolean"
+          },
+          "self": {
+            "type": "boolean"
+          },
+          "contactUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "added",
+          "self",
+          "contactUserId",
+          "displayName"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "addMembers",
+      "method": "POST",
+      "path": "/api/public/conversations/$id/members",
+      "file": "src/routes/api/public/conversations.$id.members.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "userIds"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "claimDeviceLink",
       "method": "POST",
       "path": "/api/public/device-link",
@@ -69,6 +179,242 @@
       }
     },
     {
+      "name": "clearVerification",
+      "method": "DELETE",
+      "path": "/api/public/contacts/verify",
+      "file": "src/routes/api/public/contacts.verify.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactUserId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "contactUserId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createAttachmentUpload",
+      "method": "POST",
+      "path": "/api/public/conversations/$id/attachments",
+      "file": "src/routes/api/public/conversations.$id.attachments.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createAvatarUpload",
+      "method": "POST",
+      "path": "/api/public/me/avatar",
+      "file": "src/routes/api/public/me.avatar.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createConversation",
+      "method": "POST",
+      "path": "/api/public/conversations",
+      "file": "src/routes/api/public/conversations.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "otherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "memberIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "existed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "existed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "disableRecovery",
+      "method": "DELETE",
+      "path": "/api/public/recovery",
+      "file": "src/routes/api/public/recovery.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getAttachmentUrl",
+      "method": "GET",
+      "path": "/api/public/conversations/$id/attachments",
+      "file": "src/routes/api/public/conversations.$id.attachments.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "path"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getInvite",
+      "method": "GET",
+      "path": "/api/public/invite",
+      "file": "src/routes/api/public/invite.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMe",
       "method": "GET",
       "path": "/api/public/me",
@@ -99,13 +445,163 @@
           },
           "readReceiptsEnabled": {
             "type": "boolean"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "displayName",
           "publicKey",
-          "readReceiptsEnabled"
+          "readReceiptsEnabled",
+          "handle",
+          "avatarUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getRecoveryStatus",
+      "method": "GET",
+      "path": "/api/public/recovery",
+      "file": "src/routes/api/public/recovery.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listContacts",
+      "method": "GET",
+      "path": "/api/public/contacts",
+      "file": "src/routes/api/public/contacts.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "handle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "publicKey": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "avatarUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verification": {
+                  "type": "string",
+                  "enum": [
+                    "unverified",
+                    "verified",
+                    "changed"
+                  ]
+                },
+                "verifiedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "userId",
+                "displayName",
+                "handle",
+                "publicKey",
+                "avatarUrl",
+                "verification",
+                "verifiedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "contacts"
         ],
         "additionalProperties": false
       }
@@ -199,6 +695,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -208,6 +714,18 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "createdBy": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -314,6 +832,16 @@
                       "type": "null"
                     }
                   ]
+                },
+                "attachmentPath": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -332,6 +860,227 @@
         },
         "required": [
           "messages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listStatuses",
+      "method": "GET",
+      "path": "/api/public/conversations/$id/status",
+      "file": "src/routes/api/public/conversations.$id.status.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "after": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "delivered",
+                    "read"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "groupId",
+                "userId",
+                "status",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "statuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lookupContactKey",
+      "method": "GET",
+      "path": "/api/public/contacts/lookup",
+      "file": "src/routes/api/public/contacts.lookup.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "found",
+          "displayName",
+          "publicKey"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lookupRecovery",
+      "method": "POST",
+      "path": "/api/public/recovery/lookup",
+      "file": "src/routes/api/public/recovery.lookup.ts",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "recoveryId": {
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{10}$"
+          }
+        },
+        "required": [
+          "recoveryId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "ciphertext": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nonce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kdfSalt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kdfOpslimit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kdfMemlimit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "found",
+          "ciphertext",
+          "nonce",
+          "kdfSalt",
+          "kdfOpslimit",
+          "kdfMemlimit"
         ],
         "additionalProperties": false
       }
@@ -442,6 +1191,202 @@
       }
     },
     {
+      "name": "removeAvatar",
+      "method": "DELETE",
+      "path": "/api/public/me/avatar",
+      "file": "src/routes/api/public/me.avatar.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removeMember",
+      "method": "DELETE",
+      "path": "/api/public/conversations/$id/members",
+      "file": "src/routes/api/public/conversations.$id.members.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "renameConversation",
+      "method": "PATCH",
+      "path": "/api/public/conversations/$id",
+      "file": "src/routes/api/public/conversations.$id.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "rotateInvite",
+      "method": "POST",
+      "path": "/api/public/invite",
+      "file": "src/routes/api/public/invite.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveRecovery",
+      "method": "PUT",
+      "path": "/api/public/recovery",
+      "file": "src/routes/api/public/recovery.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "recoveryId": {
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{10}$"
+          },
+          "ciphertext": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 8192
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "kdfSalt": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "kdfOpslimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "kdfMemlimit": {
+            "type": "integer",
+            "minimum": 1048576,
+            "maximum": 1073741824
+          }
+        },
+        "required": [
+          "recoveryId",
+          "ciphertext",
+          "nonce",
+          "kdfSalt",
+          "kdfOpslimit",
+          "kdfMemlimit"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "sendMessage",
       "method": "POST",
       "path": "/api/public/conversations/$id/messages",
@@ -485,6 +1430,24 @@
                 "nonce"
               ]
             }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image",
+              "file",
+              "location"
+            ]
+          },
+          "attachmentPath": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "replyToMessageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -513,6 +1476,167 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "setAvatar",
+      "method": "PUT",
+      "path": "/api/public/me/avatar",
+      "file": "src/routes/api/public/me.avatar.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "avatarUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "updateProfile",
+      "method": "PATCH",
+      "path": "/api/public/me",
+      "file": "src/routes/api/public/me.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "handle": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_]{3,20}$"
+          },
+          "readReceiptsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "publicKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "readReceiptsEnabled": {
+            "type": "boolean"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "publicKey",
+          "readReceiptsEnabled",
+          "handle",
+          "avatarUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "verifyContact",
+      "method": "POST",
+      "path": "/api/public/contacts/verify",
+      "file": "src/routes/api/public/contacts.verify.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactUserId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "publicKey": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "contactUserId",
+          "publicKey"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
@@ -520,13 +1644,25 @@
     "src/integrations/supabase/client.server.ts": "sha256:4635c8f5d35453f47127ecc41164ff04bc2f854b44b3013e91343f8b15df3444",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/chat.ts": "sha256:7db51ce16bab3d638c7f24e90cdc2362dda64aef0e3a33fedcc0c795c52ec0fd",
+    "src/lib/api-schemas/chat.ts": "sha256:92289ae8529a1df31442502b530586ad31e3224e1526bfdcd37108b4bfb26fe9",
+    "src/lib/api/phone.server.ts": "sha256:bd9ca20902467fe7cb629cb2b8cc0edb6a99e288083fb3e07d30cb555df8f447",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
-    "src/routes/api/public/conversations.$id.messages.ts": "sha256:38b9deae09d7640395cc2a016843e99343b478e9767165d78c83e68ff8d45217",
-    "src/routes/api/public/conversations.$id.status.ts": "sha256:23d987fa51c2d86f9a9941ade1a6fb56a480f09d1d78ab92eaeea299029354d3",
-    "src/routes/api/public/conversations.ts": "sha256:02b9e18f53409d2ae83c6d54461d03ac52701971b85e426493e199c09202412c",
+    "src/routes/api/public/contacts.add.ts": "sha256:4ef6df8b77fd40a74493102460881910a5aac71a2db58352284724ebdb553b42",
+    "src/routes/api/public/contacts.lookup.ts": "sha256:e43eefb9e12e8d18a8bca707a0099a5c912f39c0ec98133ab450d6e9cda23be9",
+    "src/routes/api/public/contacts.ts": "sha256:8f03fd3d7ca4c015240777691a950249f3882e434dff9cd7307ad9d84f882cc2",
+    "src/routes/api/public/contacts.verify.ts": "sha256:1dac0d3e029b732635cc1467854ffa2cb1b678558e611024d5390427810d34fd",
+    "src/routes/api/public/conversations.$id.attachments.ts": "sha256:d177fd87a459a13385e9566238184a6f77037383545bc7e3529547e1c379639f",
+    "src/routes/api/public/conversations.$id.members.ts": "sha256:61fb1893ade6bfe9d9d44c6e14d73ea384616d26b56623847f65e2ba9f07ba87",
+    "src/routes/api/public/conversations.$id.messages.ts": "sha256:59ebbf7831e67b97f5c36dcad6a6e0e93cfd8616935d227b91da6b4eb9e12788",
+    "src/routes/api/public/conversations.$id.status.ts": "sha256:bf268c4a6f627f223c4edf9a436559cc115b43792981172c8b24c6f652c8ac6a",
+    "src/routes/api/public/conversations.$id.ts": "sha256:faef41cfe8cb6cf7443d1826d87b26ecb68f0c7df2453e5df4886929ae19dc94",
+    "src/routes/api/public/conversations.ts": "sha256:5f4f311bfafa9353b00c6dd99e193cf73c96b6b33fa2f635d3b242025a52529e",
     "src/routes/api/public/device-link.ts": "sha256:f901fbe478e8c0fe8f461ab16afabdbf653b05676378863c60d2d4eaefa320ea",
-    "src/routes/api/public/me.ts": "sha256:e881829f3a45e908da9859559b1baa12dbc28007eb7732b299cb241ad8c8fee1",
+    "src/routes/api/public/invite.ts": "sha256:664cb7ede663f8dfa961f83932866e954ffdb410233edb33130543af05c02b61",
+    "src/routes/api/public/me.avatar.ts": "sha256:533cdbcea52c7c578231c48052fe8af885134a139e0b9894d6b53e054da1e4e6",
+    "src/routes/api/public/me.ts": "sha256:145dc59a61b4c5db9a835adca85e0a50946ef1f77ce0f5ac61325d5db939b3f6",
+    "src/routes/api/public/recovery.lookup.ts": "sha256:71e6fa05a5e9e91cfd399d25d02ffb6dad75394fb7641dff374f8c4bf060c6db",
+    "src/routes/api/public/recovery.ts": "sha256:313e8100c49c9c8e9b0ff0450a8e22fee6a7aa7005d779b14263e0ff1831a484",
     "src/routes/api/public/session.ts": "sha256:b35252d12e4e3b6c64a53a9ef95e2e31bf8968e881815b2e8e917dfc541fe81d",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }

@@ -35,6 +35,36 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AddContactInput {
+  inviteToken?: string;
+  handle?: string;
+}
+export interface AddContactOutput {
+  added: boolean;
+  self: boolean;
+  contactUserId: string | null;
+  displayName: string | null;
+}
+export function addContact(input: AddContactInput = {}): Promise<AddContactOutput> {
+  return api.post<AddContactOutput>(`/api/public/contacts/add`, input);
+}
+
+export interface AddMembersInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  userIds: string[];
+}
+export interface AddMembersOutput {
+  added: number;
+}
+export function addMembers(input: AddMembersInput): Promise<AddMembersOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddMembersOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/members`, rest);
+}
+
 export interface ClaimDeviceLinkInput {
   id: string;
 }
@@ -48,14 +78,113 @@ export function claimDeviceLink(input: ClaimDeviceLinkInput): Promise<ClaimDevic
   return api.post<ClaimDeviceLinkOutput>(`/api/public/device-link`, input);
 }
 
+export interface ClearVerificationInput {
+  contactUserId: string;
+}
+export interface ClearVerificationOutput {
+  ok: boolean;
+}
+export function clearVerification(input: ClearVerificationInput): Promise<ClearVerificationOutput> {
+  return api.delete<ClearVerificationOutput>(`/api/public/contacts/verify` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface CreateAttachmentUploadInput {
+  id: string;
+}
+export interface CreateAttachmentUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+export function createAttachmentUpload(input: CreateAttachmentUploadInput): Promise<CreateAttachmentUploadOutput> {
+  const { id, ...rest } = input;
+  return api.post<CreateAttachmentUploadOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/attachments`, rest);
+}
+
+export interface CreateAvatarUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+export function createAvatarUpload(): Promise<CreateAvatarUploadOutput> {
+  return api.post<CreateAvatarUploadOutput>(`/api/public/me/avatar`);
+}
+
+export interface CreateConversationInput {
+  otherUserId?: string;
+  name?: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  memberIds?: string[];
+}
+export interface CreateConversationOutput {
+  id: string;
+  existed: boolean;
+}
+export function createConversation(input: CreateConversationInput = {}): Promise<CreateConversationOutput> {
+  return api.post<CreateConversationOutput>(`/api/public/conversations`, input);
+}
+
+export interface DisableRecoveryOutput {
+  ok: boolean;
+}
+export function disableRecovery(): Promise<DisableRecoveryOutput> {
+  return api.delete<DisableRecoveryOutput>(`/api/public/recovery`);
+}
+
+export interface GetAttachmentUrlInput {
+  id: string;
+  path: string;
+}
+export interface GetAttachmentUrlOutput {
+  url: string;
+}
+export function getAttachmentUrl(input: GetAttachmentUrlInput): Promise<GetAttachmentUrlOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetAttachmentUrlOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/attachments` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetInviteOutput {
+  token: string;
+  url: string;
+}
+export function getInvite(): Promise<GetInviteOutput> {
+  return api.get<GetInviteOutput>(`/api/public/invite`);
+}
+
 export interface GetMeOutput {
   id: string;
   displayName: string;
   publicKey: string | null;
   readReceiptsEnabled: boolean;
+  handle: string | null;
+  avatarUrl: string | null;
 }
 export function getMe(): Promise<GetMeOutput> {
   return api.get<GetMeOutput>(`/api/public/me`);
+}
+
+export interface GetRecoveryStatusOutput {
+  enabled: boolean;
+  updatedAt: string | null;
+}
+export function getRecoveryStatus(): Promise<GetRecoveryStatusOutput> {
+  return api.get<GetRecoveryStatusOutput>(`/api/public/recovery`);
+}
+
+export interface ListContactsOutput {
+  contacts: {
+    userId: string;
+    displayName: string;
+    handle: string | null;
+    publicKey: string | null;
+    avatarUrl: string | null;
+    verification: "unverified" | "verified" | "changed" | "__unknown__";
+    verifiedAt: string | null;
+  }[];
+}
+export function listContacts(): Promise<ListContactsOutput> {
+  return api.get<ListContactsOutput>(`/api/public/contacts`).then((data) => _knownEnums(data, {"props":{"contacts":{"items":{"props":{"verification":{"enum":["unverified","verified","changed"]}}}}}}) as ListContactsOutput);
 }
 
 export interface ListConversationsOutput {
@@ -70,7 +199,9 @@ export interface ListConversationsOutput {
       userId: string;
       displayName: string;
       publicKey: string | null;
+      avatarUrl?: string | null;
     }[];
+    createdBy?: string | null;
   }[];
 }
 export function listConversations(): Promise<ListConversationsOutput> {
@@ -92,11 +223,56 @@ export interface ListMessagesOutput {
     nonce: string;
     createdAt: string;
     replyToMessageId: string | null;
+    attachmentPath?: string | null;
   }[];
 }
 export function listMessages(input: ListMessagesInput): Promise<ListMessagesOutput> {
   const { id, ...rest } = input;
   return api.get<ListMessagesOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/messages` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"type":{"enum":["text","image","file","location"]}}}}}}) as ListMessagesOutput);
+}
+
+export interface ListStatusesInput {
+  id: string;
+  after?: string;
+}
+export interface ListStatusesOutput {
+  statuses: {
+    groupId: string;
+    userId: string;
+    status: "delivered" | "read" | "__unknown__";
+    at: string;
+  }[];
+}
+export function listStatuses(input: ListStatusesInput): Promise<ListStatusesOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListStatusesOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/status` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"statuses":{"items":{"props":{"status":{"enum":["delivered","read"]}}}}}}) as ListStatusesOutput);
+}
+
+export interface LookupContactKeyInput {
+  userId: string;
+}
+export interface LookupContactKeyOutput {
+  found: boolean;
+  displayName: string | null;
+  publicKey: string | null;
+}
+export function lookupContactKey(input: LookupContactKeyInput): Promise<LookupContactKeyOutput> {
+  return api.get<LookupContactKeyOutput>(`/api/public/contacts/lookup` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface LookupRecoveryInput {
+  recoveryId: string;
+}
+export interface LookupRecoveryOutput {
+  found: boolean;
+  ciphertext: string | null;
+  nonce: string | null;
+  kdfSalt: string | null;
+  kdfOpslimit: number | null;
+  kdfMemlimit: number | null;
+}
+export function lookupRecovery(input: LookupRecoveryInput): Promise<LookupRecoveryOutput> {
+  return api.post<LookupRecoveryOutput>(`/api/public/recovery/lookup`, input);
 }
 
 export interface MarkStatusInput {
@@ -129,6 +305,61 @@ export function refreshSession(input: RefreshSessionInput): Promise<RefreshSessi
   return api.post<RefreshSessionOutput>(`/api/public/session`, input);
 }
 
+export interface RemoveAvatarOutput {
+  ok: boolean;
+}
+export function removeAvatar(): Promise<RemoveAvatarOutput> {
+  return api.delete<RemoveAvatarOutput>(`/api/public/me/avatar`);
+}
+
+export interface RemoveMemberInput {
+  id: string;
+  userId?: string;
+}
+export interface RemoveMemberOutput {
+  removed: boolean;
+}
+export function removeMember(input: RemoveMemberInput): Promise<RemoveMemberOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemoveMemberOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/members` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RenameConversationInput {
+  id: string;
+  name: string;
+}
+export interface RenameConversationOutput {
+  id: string;
+  name: string;
+}
+export function renameConversation(input: RenameConversationInput): Promise<RenameConversationOutput> {
+  const { id, ...rest } = input;
+  return api.patch<RenameConversationOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface RotateInviteOutput {
+  token: string;
+  url: string;
+}
+export function rotateInvite(): Promise<RotateInviteOutput> {
+  return api.post<RotateInviteOutput>(`/api/public/invite`);
+}
+
+export interface SaveRecoveryInput {
+  recoveryId: string;
+  ciphertext: string;
+  nonce: string;
+  kdfSalt: string;
+  kdfOpslimit: number;
+  kdfMemlimit: number;
+}
+export interface SaveRecoveryOutput {
+  ok: boolean;
+}
+export function saveRecovery(input: SaveRecoveryInput): Promise<SaveRecoveryOutput> {
+  return api.put<SaveRecoveryOutput>(`/api/public/recovery`, input);
+}
+
 export interface SendMessageInput {
   id: string;
   /**
@@ -140,6 +371,9 @@ export interface SendMessageInput {
     ciphertext: string;
     nonce: string;
   }[];
+  type?: "text" | "image" | "file" | "location";
+  attachmentPath?: string;
+  replyToMessageId?: string;
 }
 export interface SendMessageOutput {
   groupId: string;
@@ -148,4 +382,42 @@ export interface SendMessageOutput {
 export function sendMessage(input: SendMessageInput): Promise<SendMessageOutput> {
   const { id, ...rest } = input;
   return api.post<SendMessageOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/messages`, rest);
+}
+
+export interface SetAvatarInput {
+  path: string;
+}
+export interface SetAvatarOutput {
+  avatarUrl: string | null;
+}
+export function setAvatar(input: SetAvatarInput): Promise<SetAvatarOutput> {
+  return api.put<SetAvatarOutput>(`/api/public/me/avatar`, input);
+}
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  handle?: string;
+  readReceiptsEnabled?: boolean;
+}
+export interface UpdateProfileOutput {
+  id: string;
+  displayName: string;
+  publicKey: string | null;
+  readReceiptsEnabled: boolean;
+  handle: string | null;
+  avatarUrl: string | null;
+}
+export function updateProfile(input: UpdateProfileInput = {}): Promise<UpdateProfileOutput> {
+  return api.patch<UpdateProfileOutput>(`/api/public/me`, input);
+}
+
+export interface VerifyContactInput {
+  contactUserId: string;
+  publicKey: string;
+}
+export interface VerifyContactOutput {
+  ok: boolean;
+}
+export function verifyContact(input: VerifyContactInput): Promise<VerifyContactOutput> {
+  return api.post<VerifyContactOutput>(`/api/public/contacts/verify`, input);
 }

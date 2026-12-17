@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { radius, useThemeColors } from "@/lib/theme";
 
 // The pairing code as a QR on a white tile: a scanner needs dark modules on a light ground with a quiet zone.
-export function PairingQr({ value, size }: { value: string; size: number }) {
+export function PairingQr({ value, size, label }: { value: string; size: number; label?: string }) {
   const colors = useThemeColors();
   const { path, count } = useMemo(() => {
     const qr = QRCode.create(value, { errorCorrectionLevel: "M" });
@@ -20,7 +20,7 @@ export function PairingQr({ value, size }: { value: string; size: number }) {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="QR-code met de koppelcode van deze telefoon"
+      accessibilityLabel={label ?? "QR-code met de koppelcode van deze telefoon"}
       style={{ width: size, height: size, borderRadius: radius.card, backgroundColor: colors.foreground, overflow: "hidden" }}
     >
       <Svg width={size} height={size} viewBox={`${-quiet} ${-quiet} ${count + quiet * 2} ${count + quiet * 2}`}>

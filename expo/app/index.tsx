@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/Avatar";
 import { LinkScreen } from "@/components/LinkScreen";
 import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
@@ -84,7 +85,12 @@ function Conversations({ userId }: { userId: string }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       />
-      <HeaderActions actions={[{ icon: "person.crop.circle", label: "Account", onPress: () => router.push("/account") }]} />
+      <HeaderActions
+        actions={[
+          { icon: "square.and.pencil", label: "Nieuw", onPress: () => router.push("/new") },
+          { icon: "person.circle", label: "Profiel", onPress: () => router.push("/account") },
+        ]}
+      />
       <FlatList
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
@@ -117,11 +123,11 @@ function Conversations({ userId }: { userId: string }) {
               </Button>
             </View>
           ) : (
-            <View className="px-margin pt-group">
+            <View className="gap-item px-margin pt-group">
               <Text className="text-[17px] leading-[22px] text-foreground">Nog geen gesprekken</Text>
-              <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
-                Een nieuw gesprek begin je op valvora.nl. Het verschijnt daarna hier.
-              </Text>
+              <Button className="min-h-[52px]" onPress={() => router.push("/new")}>
+                Nieuw gesprek
+              </Button>
             </View>
           )
         }
@@ -135,9 +141,7 @@ function Conversations({ userId }: { userId: string }) {
               className="min-h-[68px] flex-row items-center gap-item px-margin active:bg-secondary"
               onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.id } })}
             >
-              <View className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary">
-                <Text className="text-[17px] font-semibold text-foreground">{title.trim().charAt(0).toUpperCase()}</Text>
-              </View>
+              <Avatar name={title} url={item.type === "direct" ? item.members.find((m) => m.userId !== userId)?.avatarUrl : undefined} />
               <View className="flex-1">
                 <Text numberOfLines={1} className={unread ? "text-[17px] font-bold text-foreground" : "text-[17px] text-foreground"}>
                   {title}

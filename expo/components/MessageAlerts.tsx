@@ -9,6 +9,7 @@ import { listConversations } from "@/lib/api.gen";
 import { alertText, arrivals, type Seen, snapshot } from "@/lib/chat-store";
 import { useNotificationPermission } from "@/lib/os/notifications";
 import { getAccessToken, useSessionState } from "@/lib/session";
+import { alertsEnabled } from "@/lib/settings";
 
 /**
  * Listens to this account's private doorbell while the app runs. The signal is empty: on each ring the phone
@@ -51,7 +52,7 @@ function Linked({ userId }: { userId: string }) {
         const fresh = arrivals(seen.current, conversations, userId, inView);
         seen.current = snapshot(conversations);
         ringDoorbell();
-        if (allowedRef.current) {
+        if (allowedRef.current && alertsEnabled()) {
           for (const c of fresh) await showMessageAlert(c.id, alertText(c)).catch(() => undefined);
         }
       } catch {

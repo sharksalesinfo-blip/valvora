@@ -98,8 +98,12 @@ test("legacy plain-text and attachment envelopes decode without content leaking 
   expect(decodeEnvelope("hallo")).toEqual({ type: "text", text: "hallo" });
   expect(decodeEnvelope(JSON.stringify({ v: 1, type: "location", location: { lat: 1, lng: 2 } }))).toEqual({
     type: "location",
+    location: { lat: 1, lng: 2 },
   });
-  expect(decodeEnvelope(JSON.stringify({ key: "k", nonce: "n" }))).toEqual({ type: "image" });
+  expect(decodeEnvelope(JSON.stringify({ key: "k", nonce: "n" }))).toEqual({
+    type: "image",
+    file: { key: "k", nonce: "n", mime: "image/jpeg" },
+  });
 });
 
 test("the website's handover opens only with the phone's throwaway key", async () => {
@@ -115,4 +119,88 @@ test("the website's handover opens only with the phone's throwaway key", async (
   const box = { ciphertext: b64(cipher), nonce: b64(nonce), senderPublicKey: b64(eph.publicKey) };
   expect(openHandover(box, phone.privateKey)).toEqual(payload as never);
   expect(() => openHandover(box, generateKeyPair(random).privateKey)).toThrow();
+});
+
+// ---- Recovery code, files and QR formats: against the website's own modules ----
+import {
+  decryptRecoveryBlob as webDecryptRecovery,
+  encryptRecoveryPayload as webEncryptRecovery,
+  generateRecoveryCode as webGenerateCode,
+  parseRecoveryCode as webParseCode,
+} from "../../src/lib/recovery";
+import { decryptFile as webDecryptFile, encryptFile as webEncryptFile } from "../../src/lib/crypto";
+import { decodeEnvelope as webDecodeEnvelope } from "../../src/lib/message-envelope";
+import {
+  buildVerifyQr,
+  decryptFile,
+  decryptRecoveryBlob,
+  encodeEnvelope,
+  encryptFile,
+  encryptRecoveryPayload,
+  formatRecoveryCode,
+  generateRecoveryCode,
+  parseInvite,
+  parseRecoveryCode,
+  parseVerifyQr,
+} from "./crypto-core";
+
+const PAYLOAD = { v: 1 as const, user_id: "4ea56e85-13b9-42cb-8dc1-f1678b6b014d", private_key: b64(new Uint8Array(32).fill(7)), refresh_token: "rt-abc", access_token: "at.abc.def" };
+
+test("a recovery code made on the phone is opened by the website's recover flow", async () => {
+  const code = generateRecoveryCode(random);
+  expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{30}$/);
+  expect(webParseCode(formatRecoveryCode(code))).toEqual(parseRecoveryCode(code)!);
+  const blob = await encryptRecoveryPayload(code, PAYLOAD, random);
+  expect(blob.kdfOpslimit).toBe(3);
+  expect(blob.kdfMemlimit).toBe(67108864);
+  const opened = await webDecryptRecovery(formatRecoveryCode(code).toLowerCase(), {
+    ciphertext: blob.ciphertext,
+    nonce: blob.nonce,
+    kdf_salt: blob.kdfSalt,
+    kdf_opslimit: blob.kdfOpslimit,
+    kdf_memlimit: blob.kdfMemlimit,
+  });
+  expect(opened).toEqual(PAYLOAD);
+}, 60000);
+
+test("a recovery code made on the website is opened by the phone, and a wrong code is refused", async () => {
+  const code = await webGenerateCode();
+  const { blob } = await webEncryptRecovery(code, PAYLOAD);
+  const mine = { ciphertext: blob.ciphertext, nonce: blob.nonce, kdfSalt: blob.kdf_salt, kdfOpslimit: blob.kdf_opslimit, kdfMemlimit: blob.kdf_memlimit };
+  let last = 0;
+  expect(await decryptRecoveryBlob(code, mine, (f) => (last = f))).toEqual(PAYLOAD);
+  expect(last).toBeGreaterThan(0.9);
+  const other = generateRecoveryCode(random);
+  await expect(decryptRecoveryBlob(other, mine)).rejects.toThrow();
+  await expect(decryptRecoveryBlob(code, { ...mine, kdfMemlimit: 2 ** 31 })).rejects.toThrow("unsupported");
+}, 60000);
+
+test("files: phone seals, website opens, and the other way round", async () => {
+  const plain = crypto.getRandomValues(new Uint8Array(50_000));
+  const a = encryptFile(plain, random);
+  expect(Array.from(await webDecryptFile(a.ciphertext, a.nonce, a.key))).toEqual(Array.from(plain));
+  const b = await webEncryptFile(plain);
+  expect(Array.from(decryptFile(b.ciphertext, b.nonce, b.key))).toEqual(Array.from(plain));
+  expect(() => decryptFile(b.ciphertext, b.nonce, a.key)).toThrow();
+});
+
+test("image, file and location envelopes read the same on both sides", () => {
+  const image = { v: 1 as const, type: "image" as const, file: { key: "k", nonce: "n", mime: "image/jpeg", name: "foto.jpg", size: 12 } };
+  const location = { v: 1 as const, type: "location" as const, location: { lat: 52.1, lng: 5.1, acc: 12 } };
+  for (const env of [image, location]) {
+    const { v: _v, ...want } = env;
+    expect(webDecodeEnvelope(encodeEnvelope(env), env.type)).toEqual(env);
+    expect(decodeEnvelope(JSON.stringify(env))).toEqual(want);
+  }
+  expect(decodeEnvelope(JSON.stringify({ v: 1, type: "sticker" }))).toEqual({ type: "unknown" });
+});
+
+test("verification QR and invite links use the website's formats", () => {
+  expect(buildVerifyQr("u", "p")).toBe('{"v":1,"uid":"u","pk":"p"}');
+  expect(parseVerifyQr('{"v":1,"uid":"u","pk":"p"}')).toEqual({ uid: "u", pk: "p" });
+  expect(parseVerifyQr("valvora-link:1:x:y")).toBeNull();
+  const t = "0b1e6c1a-7c1d-4f6e-9d0a-1234567890ab";
+  expect(parseInvite(`Voeg me toe op valvora: https://valvora.nl/join?code=${t}`)).toBe(t);
+  expect(parseInvite(t.toUpperCase())).toBe(t);
+  expect(parseInvite(`https://example.com/${t}`)).toBeNull();
 });

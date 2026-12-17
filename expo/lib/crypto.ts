@@ -12,3 +12,7 @@ export const newKeyPair = () => core.generateKeyPair(randomBytes);
 export const newPairingId = () => core.toBase64Url(randomBytes(16));
 export const encrypt = (plaintext: string, recipientPublicKey: string, senderPrivateKey: string) =>
   core.encryptMessage(plaintext, recipientPublicKey, senderPrivateKey, randomBytes);
+export const sealFile = (plain: Uint8Array) => core.encryptFile(plain, randomBytes);
+export const newRecoveryCode = () => core.generateRecoveryCode(randomBytes);
+export const sealRecovery = (code: string, payload: core.RecoveryPayload, onProgress?: core.Progress) =>
+  core.encryptRecoveryPayload(code, payload, randomBytes, onProgress);

@@ -73,3 +73,43 @@ export function arrivals(prev: Seen | null, list: Conversation[], userId: string
 export function alertText(c: Conversation): string {
   return c.type === "group" && c.name ? `Nieuw bericht in ${c.name.slice(0, 80)}` : "Nieuw bericht";
 }
+
+export interface StatusMark {
+  groupId: string;
+  userId: string;
+  status: "delivered" | "read" | "__unknown__";
+  at: string;
+}
+
+/**
+ * One tick: sent. Two: delivered. Blue: read. Same rule as the website (src/lib/message-status.ts): in a group
+ * only when every other member got there, the sender never counts, and read shows only while my own read
+ * receipts are on.
+ */
+export function tickState(marks: StatusMark[], otherMembers: number, showRead: boolean, selfId: string): "sent" | "delivered" | "read" {
+  if (otherMembers <= 0) return "sent";
+  const delivered = new Set<string>();
+  const read = new Set<string>();
+  for (const m of marks) {
+    if (m.userId === selfId) continue;
+    if (m.status === "delivered") delivered.add(m.userId);
+    if (m.status === "read") {
+      read.add(m.userId);
+      delivered.add(m.userId);
+    }
+  }
+  if (showRead && read.size >= otherMembers) return "read";
+  if (delivered.size >= otherMembers) return "delivered";
+  return "sent";
+}
+
+export function initialOf(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || "?";
+}
+
+export function humanSize(bytes: number | undefined): string {
+  if (bytes === undefined) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+}

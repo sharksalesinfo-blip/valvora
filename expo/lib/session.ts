@@ -81,3 +81,9 @@ export async function getAccessToken(): Promise<string | null> {
   })();
   return refreshing;
 }
+
+/** The linked account with a session that is valid right now, or null. Used to seal a recovery code. */
+export async function freshAccount(): Promise<StoredAccount | null> {
+  const token = await getAccessToken();
+  return token && state.status === "linked" ? state.account : null;
+}

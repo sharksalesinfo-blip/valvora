@@ -1,9 +1,10 @@
 import { requireOptionalNativeModule } from "expo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PairingQr } from "@/components/PairingQr";
+import { RecoverForm } from "@/components/RecoverForm";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -26,6 +27,7 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
   const { width } = useWindowDimensions();
   const toast = useToast();
   const [failed, setFailed] = useState(false);
+  const [recovering, setRecovering] = useState(false);
   // One throwaway key pair and pairing id per visit; they never leave memory.
   const [attempt, setAttempt] = useState(0);
   const pairing = useMemo(() => {
@@ -61,7 +63,7 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
     }
   }, [pairing]);
 
-  const waiting = canStoreAccount && isBackendAvailable() && !failed;
+  const waiting = canStoreAccount && isBackendAvailable() && !failed && !recovering;
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => void poll(), 2500);
@@ -71,7 +73,9 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
   const qrSize = Math.min(width - 40, 300);
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       className="flex-1 bg-background"
       contentContainerStyle={{
         paddingTop: insets.top + 20,
@@ -82,7 +86,12 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
     >
       <Text className="text-[15px] font-semibold tracking-[3px] text-primary">valvora</Text>
 
-      {(
+      {recovering ? (
+        <View className="flex-1">
+          <Text className="mb-item mt-group text-[34px] font-bold leading-[41px] text-foreground">Account herstellen</Text>
+          <RecoverForm onCancel={() => setRecovering(false)} />
+        </View>
+      ) : (
         <View className="flex-1">
           <Text className="mt-group text-[34px] font-bold leading-[41px] text-foreground">Koppel deze telefoon</Text>
           <Text className="mt-item text-[17px] leading-[22px] text-muted-foreground">
@@ -137,6 +146,9 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
                     Kopieer code
                   </Button>
                 ) : undefined}
+                <Button variant="ghost" className="min-h-[44px]" onPress={() => setRecovering(true)}>
+                  Ik heb een herstelcode
+                </Button>
                 <Text className="text-[13px] leading-[18px] text-muted-foreground">
                   Staat de website op dezelfde telefoon? Kopieer de code en plak hem daar. Na het koppelen is de
                   website op dat apparaat uitgelogd; je account staat dan hier.
@@ -147,5 +159,6 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
         </View>
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

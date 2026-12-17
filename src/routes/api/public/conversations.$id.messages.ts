@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
           // The caller's own copies only: every message is stored once per recipient.
           let q = supabase
             .from("messages")
-            .select("id, group_id, sender_id, type, ciphertext, nonce, created_at, reply_to_message_id")
+            .select("id, group_id, sender_id, type, ciphertext, nonce, created_at, reply_to_message_id, attachment_path")
             .eq("conversation_id", input.id)
             .eq("recipient_id", userId);
           q = input.after
@@ -42,13 +42,22 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
               nonce: m.nonce,
               createdAt: m.created_at,
               replyToMessageId: m.reply_to_message_id,
+              attachmentPath: m.attachment_path,
             })),
           };
         },
       }),
       apiPost({
         name: "sendMessage",
-        input: z.object({ id: z.uuid(), rows: z.array(OutgoingRow).min(1).max(60) }),
+        input: z.object({
+          id: z.uuid(),
+          rows: z.array(OutgoingRow).min(1).max(60),
+          // Optional, so builds that only send text keep working. The type is stored beside the ciphertext, as
+          // on the website; what the message says stays inside the ciphertext.
+          type: z.enum(["text", "image", "file", "location"]).optional(),
+          attachmentPath: z.string().max(200).optional(),
+          replyToMessageId: z.uuid().optional(),
+        }),
         output: z.object({ groupId: z.uuid(), createdAt: Timestamp }),
         handler: async ({ input, supabase, userId, request }) => {
           // Membership comes from the database, read as the caller; a non-member sees no rows.
@@ -66,6 +75,26 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
             seen.add(r.recipientId);
           }
 
+          const type = input.type ?? "text";
+          // An attachment must sit in this conversation's own folder, where storage only lets members write.
+          if (input.attachmentPath !== undefined) {
+            if (type !== "image" && type !== "file") throw apiError(400, "Attachment on a message without one");
+            if (!new RegExp(`^${input.id}/[0-9a-f-]{36}\\.enc$`).test(input.attachmentPath)) throw apiError(400, "Invalid attachment path");
+          } else if (type === "image" || type === "file") {
+            throw apiError(400, "Attachment missing");
+          }
+          // A reply must point at a message of this conversation that the caller can read.
+          if (input.replyToMessageId) {
+            const { data: target, error: e3 } = await supabase
+              .from("messages")
+              .select("id")
+              .eq("id", input.replyToMessageId)
+              .eq("conversation_id", input.id)
+              .maybeSingle();
+            if (e3) throw e3;
+            if (!target) throw apiError(400, "Reply target not found");
+          }
+
           const groupId = crypto.randomUUID();
           const createdAt = new Date().toISOString();
           const { error: e2 } = await supabase.from("messages").insert(
@@ -75,7 +104,9 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
               recipient_id: r.recipientId,
               ciphertext: r.ciphertext,
               nonce: r.nonce,
-              type: "text" as const,
+              type,
+              attachment_path: input.attachmentPath ?? null,
+              reply_to_message_id: input.replyToMessageId ?? null,
               created_at: createdAt,
               group_id: groupId,
             })),

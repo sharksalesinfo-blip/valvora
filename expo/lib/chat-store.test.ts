@@ -1,7 +1,7 @@
 import { expect, mock, test } from "bun:test";
 
 mock.module("@react-native-async-storage/async-storage", () => ({ default: {} }));
-const { alertText, arrivals, isUnread, snapshot } = await import("./chat-store");
+const { alertText, arrivals, isUnread, snapshot, tickState } = await import("./chat-store");
 
 const base = { id: "c", type: "direct" as const, name: null, updatedAt: "2026-01-01T10:00:00+00:00", members: [] };
 
@@ -30,4 +30,16 @@ test("the alert text names the group at most, never a person or content", () => 
   expect(alertText(direct)).toBe("Nieuw bericht");
   expect(alertText({ ...direct, type: "group" as const, name: "Familie" })).toBe("Nieuw bericht in Familie");
   expect(alertText({ ...direct, type: "group" as const, name: null })).toBe("Nieuw bericht");
+});
+
+test("ticks: sent, delivered, read; the sender never counts and read needs my own read receipts on", () => {
+  const m = (userId: string, status: "delivered" | "read") => ({ groupId: "g", userId, status, at: "2026-01-01T00:00:00Z" });
+  expect(tickState([], 1, true, "me")).toBe("sent");
+  expect(tickState([m("me", "delivered"), m("me", "read")], 1, true, "me")).toBe("sent");
+  expect(tickState([m("a", "delivered")], 1, true, "me")).toBe("delivered");
+  expect(tickState([m("a", "read")], 1, true, "me")).toBe("read");
+  expect(tickState([m("a", "read")], 1, false, "me")).toBe("delivered");
+  // In a group every other member must have it.
+  expect(tickState([m("a", "read"), m("b", "delivered")], 2, true, "me")).toBe("delivered");
+  expect(tickState([m("a", "read")], 2, true, "me")).toBe("sent");
 });
