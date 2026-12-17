@@ -113,6 +113,40 @@ export type Database = {
         }
         Relationships: []
       }
+      device_links: {
+        Row: {
+          ciphertext: string
+          claimed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          nonce: string
+          owner_id: string
+          sender_public_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          ciphertext: string
+          claimed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id: string
+          nonce: string
+          owner_id: string
+          sender_public_key: string
+        }
+        Update: {
+          ciphertext?: string
+          claimed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          nonce?: string
+          owner_id?: string
+          sender_public_key?: string
+        }
+        Relationships: []
+      }
       key_recovery: {
         Row: {
           ciphertext: string
@@ -327,7 +361,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_device_link: {
+        Args: { _id: string }
+        Returns: {
+          ciphertext: string
+          nonce: string
+          sender_public_key: string
+        }[]
+      }
     }
     Enums: {
       conversation_type: "direct" | "group"

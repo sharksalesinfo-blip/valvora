@@ -17,8 +17,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedNewRouteImport } from './routes/_authenticated/new'
 import { Route as AuthenticatedChatsRouteImport } from './routes/_authenticated/chats'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicDeviceLinkRouteImport } from './routes/api/public/device-link'
+import { Route as ApiPublicConversationsRouteImport } from './routes/api/public/conversations'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups.new'
 import { Route as AuthenticatedChatIdRouteImport } from './routes/_authenticated/chat.$id'
+import { Route as ApiPublicConversationsIdStatusRouteImport } from './routes/api/public/conversations.$id.status'
+import { Route as ApiPublicConversationsIdMessagesRouteImport } from './routes/api/public/conversations.$id.messages'
 
 const RecoverRoute = RecoverRouteImport.update({
   id: '/recover',
@@ -59,6 +65,26 @@ const AuthenticatedChatsRoute = AuthenticatedChatsRouteImport.update({
   path: '/chats',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDeviceLinkRoute = ApiPublicDeviceLinkRouteImport.update({
+  id: '/api/public/device-link',
+  path: '/api/public/device-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicConversationsRoute = ApiPublicConversationsRouteImport.update({
+  id: '/api/public/conversations',
+  path: '/api/public/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedGroupsNewRoute = AuthenticatedGroupsNewRouteImport.update({
   id: '/groups/new',
   path: '/groups/new',
@@ -69,6 +95,18 @@ const AuthenticatedChatIdRoute = AuthenticatedChatIdRouteImport.update({
   path: '/chat/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicConversationsIdStatusRoute =
+  ApiPublicConversationsIdStatusRouteImport.update({
+    id: '/$id/status',
+    path: '/$id/status',
+    getParentRoute: () => ApiPublicConversationsRoute,
+  } as any)
+const ApiPublicConversationsIdMessagesRoute =
+  ApiPublicConversationsIdMessagesRouteImport.update({
+    id: '/$id/messages',
+    path: '/$id/messages',
+    getParentRoute: () => ApiPublicConversationsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +118,12 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
+  '/api/public/conversations/$id/status': typeof ApiPublicConversationsIdStatusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,6 +135,12 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
+  '/api/public/conversations/$id/status': typeof ApiPublicConversationsIdStatusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +154,12 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/chat/$id': typeof AuthenticatedChatIdRoute
   '/_authenticated/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
+  '/api/public/conversations/$id/status': typeof ApiPublicConversationsIdStatusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,6 +173,12 @@ export interface FileRouteTypes {
     | '/profile'
     | '/chat/$id'
     | '/groups/new'
+    | '/api/public/conversations'
+    | '/api/public/device-link'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/conversations/$id/messages'
+    | '/api/public/conversations/$id/status'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,6 +190,12 @@ export interface FileRouteTypes {
     | '/profile'
     | '/chat/$id'
     | '/groups/new'
+    | '/api/public/conversations'
+    | '/api/public/device-link'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/conversations/$id/messages'
+    | '/api/public/conversations/$id/status'
   id:
     | '__root__'
     | '/'
@@ -140,6 +208,12 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/chat/$id'
     | '/_authenticated/groups/new'
+    | '/api/public/conversations'
+    | '/api/public/device-link'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/conversations/$id/messages'
+    | '/api/public/conversations/$id/status'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -148,6 +222,10 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   JoinRoute: typeof JoinRoute
   RecoverRoute: typeof RecoverRoute
+  ApiPublicConversationsRoute: typeof ApiPublicConversationsRouteWithChildren
+  ApiPublicDeviceLinkRoute: typeof ApiPublicDeviceLinkRoute
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -208,6 +286,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChatsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/device-link': {
+      id: '/api/public/device-link'
+      path: '/api/public/device-link'
+      fullPath: '/api/public/device-link'
+      preLoaderRoute: typeof ApiPublicDeviceLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/conversations': {
+      id: '/api/public/conversations'
+      path: '/api/public/conversations'
+      fullPath: '/api/public/conversations'
+      preLoaderRoute: typeof ApiPublicConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/groups/new': {
       id: '/_authenticated/groups/new'
       path: '/groups/new'
@@ -221,6 +327,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/chat/$id'
       preLoaderRoute: typeof AuthenticatedChatIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/conversations/$id/status': {
+      id: '/api/public/conversations/$id/status'
+      path: '/$id/status'
+      fullPath: '/api/public/conversations/$id/status'
+      preLoaderRoute: typeof ApiPublicConversationsIdStatusRouteImport
+      parentRoute: typeof ApiPublicConversationsRoute
+    }
+    '/api/public/conversations/$id/messages': {
+      id: '/api/public/conversations/$id/messages'
+      path: '/$id/messages'
+      fullPath: '/api/public/conversations/$id/messages'
+      preLoaderRoute: typeof ApiPublicConversationsIdMessagesRouteImport
+      parentRoute: typeof ApiPublicConversationsRoute
     }
   }
 }
@@ -244,12 +364,33 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicConversationsRouteChildren {
+  ApiPublicConversationsIdMessagesRoute: typeof ApiPublicConversationsIdMessagesRoute
+  ApiPublicConversationsIdStatusRoute: typeof ApiPublicConversationsIdStatusRoute
+}
+
+const ApiPublicConversationsRouteChildren: ApiPublicConversationsRouteChildren =
+  {
+    ApiPublicConversationsIdMessagesRoute:
+      ApiPublicConversationsIdMessagesRoute,
+    ApiPublicConversationsIdStatusRoute: ApiPublicConversationsIdStatusRoute,
+  }
+
+const ApiPublicConversationsRouteWithChildren =
+  ApiPublicConversationsRoute._addFileChildren(
+    ApiPublicConversationsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   JoinRoute: JoinRoute,
   RecoverRoute: RecoverRoute,
+  ApiPublicConversationsRoute: ApiPublicConversationsRouteWithChildren,
+  ApiPublicDeviceLinkRoute: ApiPublicDeviceLinkRoute,
+  ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -33,6 +33,7 @@ import {
   unsubscribePush,
 } from "@/lib/push";
 import { RecoverySection } from "@/components/recovery-section";
+import { LinkPhoneSection } from "@/components/link-phone-section";
 import { getMyRecoveryStatus } from "@/lib/recovery.functions";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -420,6 +421,8 @@ function ProfilePage() {
         </section>
 
         <RecoverySection userId={user.id} />
+
+        <LinkPhoneSection userId={user.id} />
 
         <section className="bg-card border rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-3">
