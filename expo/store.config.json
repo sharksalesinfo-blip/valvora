@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Valvora: Private Chat",
+        "subtitle": "Secure encrypted messaging",
+        "description": "Valvora is a messaging app built around your privacy. Start a conversation and keep it between you and the person you are talking to.\n\nYour conversations live in one clear list, so you can pick up where you left off. If a message fails to send, your text stays in place and you can simply try again.\n\nCheck who you are talking to. Your account shows a key fingerprint, which lets you verify your encryption key with your contact.\n\nStay in the loop with notifications for new messages. Haptic feedback and a clean, modern design make every chat feel smooth.\n\nDownload Valvora and chat with more peace of mind.",
+        "keywords": [
+          "messenger",
+          "encryption",
+          "fingerprint",
+          "messages",
+          "conversation",
+          "safe",
+          "privacy",
+          "text",
+          "key"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Valvora: Private Chat",
+        "shortDescription": "Private encrypted messenger with key fingerprint verification for your chats.",
+        "fullDescription": "Valvora is a messenger designed for people who care about privacy. It keeps your conversations simple, clear and secure.\n\nAll your chats appear in one tidy list, so you can return to any conversation quickly. When you open a chat, you can write and send messages in a clean, modern interface with smooth animations and haptic feedback.\n\nSending a message does not always work on the first try. If it fails, the app keeps your text in the field, so nothing is lost and you can send it again.\n\nVerifying your contact is part of the experience. Your account screen shows a key fingerprint, which you can compare with the other person to confirm that your encrypted conversation is with the right one.\n\nNotifications let you know when a new message arrives, so you can reply when it suits you.\n\nWhy choose this messenger:\n- Private one-to-one conversations\n- Encryption keys with a visible fingerprint\n- A simple overview of all your chats\n- Message drafts preserved when sending fails\n- Notifications for incoming messages\n- A polished design with smooth motion\n\nInstall it today and start a more private conversation with the people who matter to you."
+      }
+    }
+  }
+}
