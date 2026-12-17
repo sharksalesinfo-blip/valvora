@@ -80,3 +80,28 @@ Alleen server-side: `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_PUB
 - Ongelezen-status staat alleen op het toestel, net als op de website.
 - Een bearer die niet de vorm van een token heeft geeft 500 in plaats van 401 (afgewezen, geen data).
 - De fork-guard geldt alleen voor de website; de telefoon-app gebruikt hem niet.
+
+## Telefoon-app v1.1 (functiepariteit) — stand per 17 dec 2026
+
+Vervangt "Bekende grenzen (telefoon v1)" waar het hieronder anders staat. Gebouwd en server-side getest; de nieuwe schermen zijn nog **niet** in Quick view of op een toestel doorlopen.
+
+Nieuwe operaties (allemaal bearer + RLS als aanroeper, tenzij genoemd):
+
+| Operatie | Controle |
+| --- | --- |
+| `updateProfile`, `createAvatarUpload`, `setAvatar`, `removeAvatar` | Alleen eigen rij / eigen map `avatars/<user id>/avatar-<tijd>.jpg`; pad wordt uit het token opgebouwd. `public_key` is niet te schrijven. |
+| `getRecoveryStatus`, `saveRecovery`, `disableRecovery` | Eigen rij in `key_recovery`; `owner_id` uit het token. |
+| `lookupRecovery` | **Geen auth**, bewust: gelijk aan de website (`fetchRecoveryByLookup`). Geeft alleen ciphertext voor een `recovery_id` van 10 willekeurige tekens; één neutraal antwoord bij niet gevonden. Service role alleen voor deze ene lookup. |
+| `getInvite`, `rotateInvite` | Alleen de eigen uitnodiging; schrijven via service role na tokencontrole (tabel staat geen gebruikers-writes toe). |
+| `listContacts`, `addContact`, `verifyContact`, `clearVerification`, `lookupContactKey` | Lezen onder RLS. `addContact` (invite of handle) geeft één uniforme responsvorm; wederzijdse contactrijen via service role na tokencontrole. Verifiëren wordt op de telefoon beslist; de server controleert alleen dat de gescande sleutel de gepubliceerde is. |
+| `createConversation` | Elke deelnemer moet een eigen contact zijn (gelezen onder RLS); aanmaken via service role, zoals de website. |
+| `renameConversation`, `addMembers`, `removeMember` | Onder RLS: leden hernoemen; alleen de maker voegt toe of verwijdert anderen; iedereen kan zichzelf verwijderen. |
+| `createAttachmentUpload`, `getAttachmentUrl` | Ondertekende links, gemaakt als aanroeper; storage-RLS laat alleen leden toe in `attachments/<conversation id>/<uuid>.enc`. |
+| `listStatuses` | Onder RLS (leden). |
+| `sendMessage` (uitgebreid, optionele velden) | `type`, `attachmentPath` (moet in de map van dit gesprek staan), `replyToMessageId` (moet een voor de aanroeper leesbaar bericht van dit gesprek zijn). |
+
+Datamodel: één nieuwe policy, `creator removes group members` (DELETE op `conversation_members`, `TO authenticated`, alleen de maker van een groep). Verder niets gewijzigd.
+
+Crypto op de telefoon (`expo/lib/crypto-core.ts`): herstelcode met Argon2id uit `@noble/hashes` (zelfde parameters als libsodium `crypto_pwhash`, opslimit 3, memlimit 64 MB), bestanden met `nacl.secretbox`, volledige v1-envelope, verificatie-QR `{"v":1,"uid","pk"}`. Tests in `expo/lib/crypto-core.test.ts` draaien tegen de modules van de website zelf.
+
+Niet gebouwd: tweede apparaat naast de website (punt 8), documenten openen/versturen, locatie versturen, doorsturen, bericht verwijderen, een nieuw account aanmaken op de telefoon, remote push.
