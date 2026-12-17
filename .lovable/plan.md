@@ -72,7 +72,7 @@ Not proposed: reusing the recovery code on the phone. It needs Argon2id with 64 
 - Operations: `listConversations` (type, name, members with display name and public key, last message time and sender), `listMessages` (my rows: ciphertext, nonce, sender, type, time, group id; paged), `sendMessage` (rows per recipient; server checks sender is the caller, caller is a member, every recipient is a member, type is `text`), `markStatus`, `registerPushToken`, pairing `createLink` (website, signed in) and `claimLink` (phone, by unguessable id, atomic).
 - `sendMessage` triggers the existing neutral notification server-side for the same conversation only.
 - `claimLink` is the one unauthenticated entry: 128-bit random id, 5-minute expiry, atomic single claim, returns only ciphertext. Documented with its reason.
-- Pairing ids and tokens come from the system random generator; nothing from pairing is logged.
+- Pairing ids come from the system random generator; nothing from pairing is logged.
 - Messages sent from the phone carry `sender_id` = caller from the token, never from the request body.
 
 ## Build order
@@ -95,8 +95,3 @@ Not proposed: reusing the recovery code on the phone. It needs Argon2id with 64 
 ## Notes
 - `docs/PROJECT_REFERENCE.md` does not exist. This work touches backend, rights and security, so I propose creating it in this change; say if you would rather keep SECURITY.md as the only reference.
 - The website and its backend publish together; the phone's routes only exist on the live site after a publish.
-
-## Optional ideas
-- Ticks on the phone.
-- A "linked devices" list in Profile with revoke.
-- Fork guard on the phone.
