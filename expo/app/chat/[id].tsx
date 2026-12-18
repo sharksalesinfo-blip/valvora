@@ -453,15 +453,11 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
           ]}
         />
       ) : undefined}
-      <FlatList
-        inverted
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, flexGrow: 1 }}
-        data={shown}
-        keyExtractor={(m) => m.id}
-        ListEmptyComponent={
-          <View style={{ transform: [{ scaleY: -1 }] }} className="gap-stack px-inline">
+      {/* The empty state stays outside the inverted list: Android flips the list on both axes, iOS on one,
+          so anything rendered inside it without the list's own correction comes out mirrored on one of them. */}
+      {shown.length === 0 ? (
+        <View className="flex-1 justify-end" style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+          <View className="gap-stack px-inline">
             {gone ? (
               <Text className="text-[15px] leading-[20px] text-muted-foreground">Je zit niet meer in dit gesprek.</Text>
             ) : rows === null || conv === null ? (
@@ -492,7 +488,15 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
               </Text>
             )}
           </View>
-        }
+        </View>
+      ) : (
+      <FlatList
+        inverted
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, flexGrow: 1 }}
+        data={shown}
+        keyExtractor={(m) => m.id}
         renderItem={({ item }) => {
           const quoted = item.replyTo ? byId.get(item.replyTo) : undefined;
           const loud = item.mine && item.env?.type === "text";
@@ -538,6 +542,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
           );
         }}
       />
+      )}
       <View style={{ paddingBottom: insets.bottom + 8 }} className="gap-stack px-inset pt-stack">
         {keyOk === false ? (
           <Text className="text-[15px] leading-[20px] text-foreground">
