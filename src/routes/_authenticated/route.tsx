@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { ensureKeyPair } from "@/lib/ensure-keys";
+import { settlePendingHandover } from "@/lib/device-link";
 import { sodiumReady } from "@/lib/crypto";
 import { takePendingInvite } from "@/lib/pending-invite";
 import { joinByInvite } from "@/lib/contacts.functions";
@@ -15,6 +16,8 @@ import { installInboxDeliveryTracker } from "@/lib/inbox-delivery";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    // A handover to the phone that this browser started before a reload: let go of the session if the phone has it.
+    if (await settlePendingHandover().catch(() => false)) throw redirect({ to: "/auth" });
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
     return { user: data.user };

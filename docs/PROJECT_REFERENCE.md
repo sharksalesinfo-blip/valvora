@@ -41,6 +41,16 @@ Waarom eerst vernieuwen: elke database-aanroep op de website vraagt de sessie op
 
 Test: `src/test/device-link.test.ts` (`bunx vitest run`), met de echte aanmeldbibliotheek en encryptie tegen een nagebootste aanmelddienst: de telefoon krijgt het nieuwste, niet-ingetrokken token; de website vernieuwt en beëindigt daarna niets; de telefoon kan vernieuwen. Tegen de oude code falen de eerste twee.
 
+### Opnieuw koppelen (telefoon heeft de sleutel nog, sessie is weg) — app 1.2.3
+
+- Telefoon, scherm "Je aanmelding is verlopen" → **Opnieuw koppelen** (`expo/components/RelinkPanel.tsx`): toont `valvora-relink:1:<id>:<wegwerpsleutel>:<user id>`.
+- Website, zelfde plek (Profiel → Telefoon koppelen): bij zo'n code gaat **alleen de sessie** over, `{ v, user_id, refresh_token, access_token }`, nooit de sleutel, ook niet als de browser er een heeft. Een code van een ander account wordt geweigerd voordat er iets vernieuwd of geschreven is. Verder identiek aan de gewone overdracht (vers token, niet vernieuwen tijdens het wachten, geen uitlog-aanroep).
+- Telefoon (`acceptRelink` in `expo/lib/crypto-core.ts`): neemt de sessie alleen aan voor hetzelfde user id; bevat de overdracht toch een sleutel, dan moet de publieke sleutel daarvan gelijk zijn aan die van de opgeslagen sleutel. De opgeslagen privésleutel wordt nooit vervangen.
+- Oudere builds tonen deze code niet en weigeren een overdracht zonder sleutel; een gewone `valvora-link`-code vanuit een browser zonder sleutel blijft geweigerd.
+- **Herladen tijdens het wachten**: de website bewaart het id van een lopende overdracht in `localStorage` (`valvora.handover.pending`, geen geheim). `settlePendingHandover()` draait vóór elke aangemelde pagina (`_authenticated` `beforeLoad`): heeft de telefoon de overdracht opgehaald, dan vergeet de browser de sessie alsnog; zo niet, dan wordt de overdracht ingetrokken. Nodig als website en app op dezelfde telefoon staan.
+- **De website maakt geen nieuw sleutelpaar meer voor een account dat al een gepubliceerde sleutel heeft** (`src/lib/ensure-keys.ts`). Een aangemelde browser zonder privésleutel kan dan niets ontsleutelen, maar overschrijft de gepubliceerde sleutel niet en kan nog wel opnieuw koppelen of een herstelcode gebruiken. Voorheen maakte zo'n browser stilzwijgend een nieuw paar.
+- Tests: `bun run test` (9, website) en `bun test` in `expo/` (24). Live nagelopen met een wegwerpaccount (daarna verwijderd): browser zonder sleutel → relink → pagina herladen → telefoon vernieuwt twee keer en laadt het account; geen uitlog-aanroep; gepubliceerde sleutel ongewijzigd. Niet getest: in de ingebedde preview van de Lovable-app (sessie-opslag via de editor), en het scherm zelf op een toestel.
+
 Bekende rest: het gewone Uitloggen op de website (`profile.tsx`) beëindigt álle sessies van het account. Voor een account met één sessie is dat hetzelfde; een oud account met meerdere websitesessies (uit de tijd van e-mail en wachtwoord) kan zo vanaf een andere browser ook de telefoon uitloggen. Niet gewijzigd.
 
 Het scherm "Je aanmelding is verlopen" op de telefoon toont vanaf 1.2.2 de eerste acht tekens van het sessie-id uit het toegangstoken (een kenmerk, geen geheim), om te kunnen nagaan welke sessie de telefoon vasthoudt.

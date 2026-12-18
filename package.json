@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "gen:api": "bun scripts/gen-api.ts"
+    "gen:api": "bun scripts/gen-api.ts",
+    "test": "vitest run src/test"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

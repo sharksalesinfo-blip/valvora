@@ -356,6 +356,62 @@ export function buildPairingCode(id: string, publicKey: string): string {
   return `${PAIRING_PREFIX}${id}:${toBase64Url(fromBase64(publicKey))}`;
 }
 
+// Relinking ("Opnieuw koppelen" after the session ended): the phone keeps its key and only needs a session, so
+// the code also names the account and the website answers without a key.
+export const RELINK_PREFIX = "valvora-relink:1:";
+
+export function buildRelinkCode(id: string, publicKey: string, userId: string): string {
+  return `${RELINK_PREFIX}${id}:${toBase64Url(fromBase64(publicKey))}:${userId}`;
+}
+
+export interface RelinkPayload {
+  v: 1;
+  user_id: string;
+  private_key?: string;
+  refresh_token: string;
+  access_token: string;
+}
+
+export function openRelinkHandover(
+  box: { ciphertext: string; nonce: string; senderPublicKey: string },
+  phonePrivateKey: string,
+): RelinkPayload {
+  const json = decryptMessage(box, box.senderPublicKey, phonePrivateKey);
+  const o = JSON.parse(json) as Partial<RelinkPayload>;
+  if (
+    o.v !== 1 ||
+    typeof o.user_id !== "string" ||
+    typeof o.refresh_token !== "string" ||
+    typeof o.access_token !== "string" ||
+    (o.private_key !== undefined && (typeof o.private_key !== "string" || fromBase64(o.private_key).length !== 32))
+  ) {
+    throw new Error("invalid handover");
+  }
+  return o as RelinkPayload;
+}
+
+export class RelinkRefusedError extends Error {
+  constructor(readonly reason: "other-account" | "other-key") {
+    super(`relink refused: ${reason}`);
+    this.name = "RelinkRefusedError";
+  }
+}
+
+/**
+ * The account after relinking: the new session with the key that is ALREADY on this phone. Refuses a handover for
+ * another account, and one that carries a key other than the stored one. The stored key is never replaced.
+ */
+export function acceptRelink<A extends { userId: string; privateKey: string }>(
+  stored: A,
+  payload: RelinkPayload,
+): A & { refreshToken: string; accessToken: string } {
+  if (payload.user_id !== stored.userId) throw new RelinkRefusedError("other-account");
+  if (payload.private_key !== undefined && publicKeyFromPrivate(payload.private_key) !== publicKeyFromPrivate(stored.privateKey)) {
+    throw new RelinkRefusedError("other-key");
+  }
+  return { ...stored, refreshToken: payload.refresh_token, accessToken: payload.access_token };
+}
+
 export interface HandoverPayload {
   v: 1;
   user_id: string;

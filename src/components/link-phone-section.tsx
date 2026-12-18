@@ -141,7 +141,7 @@ export function LinkPhoneSection({ userId }: { userId: string }) {
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="valvora-link:1:…"
+                placeholder="valvora-link:… of valvora-relink:…"
                 aria-label="Koppelcode"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -164,10 +164,13 @@ export function LinkPhoneSection({ userId }: { userId: string }) {
       <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Account naar de telefoon verhuizen?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {pending?.relinkUserId ? "Aanmelding naar de telefoon verhuizen?" : "Account naar de telefoon verhuizen?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Je sleutel en je aanmelding gaan versleuteld naar de telefoon die deze code toont. Daarna ben je op dit
-              apparaat uitgelogd. Koppel alleen een code van je eigen telefoon.
+              {pending?.relinkUserId
+                ? "Alleen je aanmelding gaat versleuteld naar de telefoon die deze code toont; je sleutel staat daar al. Daarna ben je op dit apparaat uitgelogd. Koppel alleen een code van je eigen telefoon."
+                : "Je sleutel en je aanmelding gaan versleuteld naar de telefoon die deze code toont. Daarna ben je op dit apparaat uitgelogd. Koppel alleen een code van je eigen telefoon."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

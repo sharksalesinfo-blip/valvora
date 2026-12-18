@@ -58,6 +58,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     server.rows.set(row.id, { ...row, claimed_at: null });
     return json(201, null);
   }
+  if (url.pathname === "/rest/v1/device_links" && req.method === "DELETE") {
+    const id = (url.searchParams.get("id") ?? "").replace("eq.", "");
+    if (server.rows.get(id)?.claimed_at === null) server.rows.delete(id);
+    return json(204, null);
+  }
   if (url.pathname === "/rest/v1/device_links" && req.method === "GET") {
     const row = server.rows.get((url.searchParams.get("id") ?? "").replace("eq.", ""));
     return json(200, row ? [{ claimed_at: row.claimed_at }] : []);
@@ -66,16 +71,23 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
 }
 
 vi.stubGlobal("fetch", fakeFetch);
-vi.mock("@/lib/local-key-store", () => ({ loadPrivateKey: () => Promise.resolve("cHJpdmF0ZS1rZXktb2YtdGhlLWFjY291bnQ=") }));
+const browserStorage = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => browserStorage.get(k) ?? null,
+  setItem: (k: string, v: string) => void browserStorage.set(k, v),
+  removeItem: (k: string) => void browserStorage.delete(k),
+});
+let browserKey: string | null = "cHJpdmF0ZS1rZXktb2YtdGhlLWFjY291bnQ=";
+vi.mock("@/lib/local-key-store", () => ({ loadPrivateKey: () => Promise.resolve(browserKey) }));
 
 const { supabase } = await import("@/integrations/supabase/client");
-const { finishHandover, isHandoverClaimed, startHandover } = await import("@/lib/device-link");
+const { finishHandover, isHandoverClaimed, parsePairingCode, settlePendingHandover, startHandover } = await import("@/lib/device-link");
 
 const PAIRING_ID = "abcdefghijklmnopqrstuv";
 let phone: { publicKey: Uint8Array; privateKey: Uint8Array };
 
 /** What the phone does with the row it collects. */
-function phoneOpens(): { user_id: string; private_key: string; refresh_token: string; access_token: string } {
+function phoneOpens(): { user_id: string; private_key?: string; refresh_token: string; access_token: string } {
   const row = server.rows.get(PAIRING_ID);
   if (!row) throw new Error("no handover row");
   const from = (s: string) => sodium.from_base64(s, sodium.base64_variants.ORIGINAL);
@@ -90,8 +102,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  browserKey = "cHJpdmF0ZS1rZXktb2YtdGhlLWFjY291bnQ=";
   Object.assign(server, { tokens: [{ token: "rt-start", parent: null, revoked: false }], sessionExists: true, renewals: 0, signOuts: 0, n: 0 });
   server.rows.clear();
+  browserStorage.clear();
   // The website is signed in with a session it has held for a while.
   const { error } = await supabase.auth.setSession({ access_token: accessToken(), refresh_token: "rt-start" });
   expect(error).toBeNull();
@@ -136,4 +150,64 @@ test("why: a sign-out call from the website, even a 'local' one, leaves the phon
   const refused = renew(payload.refresh_token);
   expect(refused.status).toBe(400);
   expect(((await refused.json()) as { error_code: string }).error_code).toBe("refresh_token_not_found");
+});
+
+const relinkCode = (userId: string) =>
+  `valvora-relink:1:${PAIRING_ID}:${sodium.to_base64(phone.publicKey, sodium.base64_variants.URLSAFE_NO_PADDING)}:${userId}`;
+
+test("relinking hands over the sign-in only, also from a browser without a key, with the same guarantees", async () => {
+  browserKey = null;
+  const code = await parsePairingCode(relinkCode(USER));
+  expect(code?.relinkUserId).toBe(USER);
+  await startHandover(USER, code!);
+  const renewalsAtHandover = server.renewals;
+  const payload = phoneOpens();
+  await finishHandover();
+
+  expect("private_key" in payload).toBe(false);
+  expect(payload.user_id).toBe(USER);
+  expect(payload.refresh_token).toBe(server.tokens.find((t) => !t.revoked)?.token);
+  expect(server.signOuts).toBe(0);
+  expect(server.renewals).toBe(renewalsAtHandover);
+  expect(renew(payload.refresh_token).status).toBe(200);
+});
+
+test("relinking never sends the key, even when this browser has one", async () => {
+  await startHandover(USER, (await parsePairingCode(relinkCode(USER)))!);
+  expect("private_key" in phoneOpens()).toBe(false);
+});
+
+test("a relink code of another account is refused before anything is renewed or written", async () => {
+  const code = await parsePairingCode(relinkCode("99999999-9999-4999-8999-999999999999"));
+  await expect(startHandover(USER, code!)).rejects.toThrow("ander account");
+  expect(server.renewals).toBe(0);
+  expect(server.rows.size).toBe(0);
+  expect((await supabase.auth.getSession()).data.session).not.toBeNull();
+});
+
+test("a first-time link from a browser without a key is still refused", async () => {
+  browserKey = null;
+  await expect(startHandover(USER, { id: PAIRING_ID, phonePublicKey: phone.publicKey })).rejects.toThrow("Geen sleutel");
+  expect(server.rows.size).toBe(0);
+});
+
+test("a page reloaded while waiting still lets go of the session once the phone has it, without a sign-out call", async () => {
+  await startHandover(USER, { id: PAIRING_ID, phonePublicKey: phone.publicKey });
+  const payload = phoneOpens();
+  // The page is reloaded here: nothing is waiting any more, only the stored marker is left.
+  expect(await settlePendingHandover()).toBe(true);
+
+  expect(server.signOuts).toBe(0);
+  expect((await supabase.auth.getSession()).data.session).toBeNull();
+  expect(renew(payload.refresh_token).status).toBe(200);
+  expect(await settlePendingHandover()).toBe(false);
+});
+
+test("a page reloaded while waiting keeps its session when the phone never collected the handover", async () => {
+  await startHandover(USER, { id: PAIRING_ID, phonePublicKey: phone.publicKey });
+  expect(await settlePendingHandover()).toBe(false);
+
+  expect(server.rows.size).toBe(0);
+  expect((await supabase.auth.getSession()).data.session).not.toBeNull();
+  expect(server.signOuts).toBe(0);
 });

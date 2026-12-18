@@ -18,7 +18,13 @@ export async function ensureKeyPair(userId: string): Promise<{ privateKey: strin
     return { privateKey: priv, publicKey: profile.public_key };
   }
 
-  // Geen sleutel op dit apparaat OF geen publieke sleutel op de server → nieuw paar
+  // Het account heeft al een gepubliceerde sleutel, maar deze browser heeft de privésleutel niet (opslag gewist,
+  // of de sleutel staat op de telefoon). Maak dan GEEN nieuw paar: dat zou de gepubliceerde sleutel overschrijven
+  // en het apparaat dat de echte sleutel heeft buitensluiten. Deze browser kan dan niets ontsleutelen, maar wel
+  // de aanmelding naar de telefoon verhuizen (Profiel → Telefoon koppelen) of een herstelcode gebruiken.
+  if (profile?.public_key && !priv) throw new Error("Geen privésleutel in deze browser");
+
+  // Nog geen publieke sleutel op de server → nieuw paar
   const kp = await generateKeyPair();
   await savePrivateKey(userId, kp.privateKey);
   const fingerprint = await publicKeyFingerprint(kp.publicKey);

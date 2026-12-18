@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RecoverForm } from "@/components/RecoverForm";
+import { RelinkPanel } from "@/components/RelinkPanel";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { clearLastRead } from "@/lib/chat-store";
@@ -15,6 +16,7 @@ export function SessionEnded() {
   const session = useSessionState();
   const insets = useSafeAreaInsets();
   const [recovering, setRecovering] = useState(false);
+  const [relinking, setRelinking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -60,7 +62,11 @@ export function SessionEnded() {
         >
           <Text className="text-[15px] font-semibold tracking-[3px] text-primary">valvora</Text>
           <Text className="mt-group text-[34px] font-bold leading-[41px] text-foreground">Je aanmelding is verlopen</Text>
-          {recovering ? (
+          {relinking ? (
+            <View className="mt-item">
+              <RelinkPanel account={session.account} onCancel={() => setRelinking(false)} />
+            </View>
+          ) : recovering ? (
             <View className="mt-item">
               <RecoverForm onCancel={() => setRecovering(false)} cancelLabel="Terug" onlyUserId={userId} />
             </View>
@@ -77,6 +83,9 @@ export function SessionEnded() {
               {note ? <Text className="text-[15px] leading-[20px] text-foreground">{note}</Text> : undefined}
               <Button className="min-h-[52px]" disabled={busy} onPress={() => setRecovering(true)}>
                 Herstelcode invoeren
+              </Button>
+              <Button variant="tinted" className="min-h-[52px]" disabled={busy} onPress={() => setRelinking(true)}>
+                Opnieuw koppelen
               </Button>
               <Button variant="tinted" className="min-h-[52px]" disabled={busy} onPress={() => void retry()}>
                 {busy ? "Bezig…" : "Opnieuw proberen"}

@@ -9,20 +9,27 @@ import { sodiumReady } from "@/lib/crypto";
 import { loadPrivateKey } from "@/lib/local-key-store";
 
 const PREFIX = "valvora-link:1:";
+// "Opnieuw koppelen" on the phone's "sign-in expired" screen: the phone still has the key of the account named in
+// the code and only needs a session. Older phone builds never show this code, so they never receive a handover
+// without a key.
+const RELINK_PREFIX = "valvora-relink:1:";
 const ID_RE = /^[A-Za-z0-9_-]{22}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export type PairingCode = { id: string; phonePublicKey: Uint8Array };
+export type PairingCode = { id: string; phonePublicKey: Uint8Array; relinkUserId?: string };
 
 export async function parsePairingCode(input: string): Promise<PairingCode | null> {
   await sodiumReady();
   const text = input.trim();
-  if (!text.startsWith(PREFIX)) return null;
-  const [id, key, ...rest] = text.slice(PREFIX.length).split(":");
+  const relink = text.startsWith(RELINK_PREFIX);
+  if (!relink && !text.startsWith(PREFIX)) return null;
+  const [id, key, relinkUserId, ...rest] = text.slice((relink ? RELINK_PREFIX : PREFIX).length).split(":");
   if (!id || !key || rest.length > 0 || !ID_RE.test(id)) return null;
+  if (relink ? !relinkUserId || !UUID_RE.test(relinkUserId) : relinkUserId !== undefined) return null;
   try {
     const phonePublicKey = sodium.from_base64(key, sodium.base64_variants.URLSAFE_NO_PADDING);
     if (phonePublicKey.length !== sodium.crypto_box_PUBLICKEYBYTES) return null;
-    return { id, phonePublicKey };
+    return { id, phonePublicKey, ...(relinkUserId ? { relinkUserId } : {}) };
   } catch {
     return null;
   }
@@ -38,8 +45,14 @@ export async function parsePairingCode(input: string): Promise<PairingCode | nul
  */
 export async function startHandover(userId: string, code: PairingCode): Promise<void> {
   await sodiumReady();
-  const privateKey = await loadPrivateKey(userId);
-  if (!privateKey) throw new Error("Geen sleutel op dit apparaat");
+  // Relinking sends the session only: the phone keeps the key it already has, so no key leaves this browser and
+  // it does not matter whether this browser has one. Checked before anything is renewed or written.
+  const relink = code.relinkUserId !== undefined;
+  if (relink && code.relinkUserId !== userId) {
+    throw new Error("Deze code hoort bij een ander account dan waarmee je hier bent aangemeld. Er is niets veranderd.");
+  }
+  const privateKey = relink ? null : await loadPrivateKey(userId);
+  if (!relink && !privateKey) throw new Error("Geen sleutel op dit apparaat");
   await supabase.auth.stopAutoRefresh();
   const { data, error } = await supabase.auth.refreshSession();
   if (error || !data.session || data.session.user.id !== userId) {
@@ -53,7 +66,7 @@ export async function startHandover(userId: string, code: PairingCode): Promise<
   const payload = JSON.stringify({
     v: 1,
     user_id: userId,
-    private_key: privateKey,
+    ...(privateKey ? { private_key: privateKey } : {}),
     refresh_token: data.session.refresh_token,
     access_token: data.session.access_token,
   });
@@ -69,6 +82,36 @@ export async function startHandover(userId: string, code: PairingCode): Promise<
     await supabase.auth.startAutoRefresh();
     throw new Error(insErr.code === "23505" ? "Deze code is al gebruikt. Maak op de telefoon een nieuwe." : "Koppelen mislukt");
   }
+  setPending(code.id);
+}
+
+// The id of a handover this browser started and has not settled yet. It survives a reload, so a page that was
+// closed or reloaded while waiting (the website and the app on one phone) still lets go of the session afterwards.
+const PENDING_KEY = "valvora.handover.pending";
+function setPending(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(PENDING_KEY, id);
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // No storage: the page that started the handover settles it while it stays open.
+  }
+}
+
+/**
+ * Run before a signed-in page loads. If this browser started a handover and the page was reloaded before it was
+ * settled: forget the session when the phone collected it (returns true), withdraw the handover when it did not.
+ */
+export async function settlePendingHandover(): Promise<boolean> {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(PENDING_KEY);
+  } catch {
+    return false;
+  }
+  if (!id || !ID_RE.test(id)) return false;
+  if (await cancelHandover(id)) return false;
+  await finishHandover();
+  return true;
 }
 
 export async function isHandoverClaimed(id: string): Promise<boolean> {
@@ -82,6 +125,7 @@ export async function cancelHandover(id: string): Promise<boolean> {
   await supabase.from("device_links").delete().eq("id", id);
   if (await isHandoverClaimed(id)) return false;
   await supabase.auth.startAutoRefresh();
+  setPending(null);
   return true;
 }
 
@@ -101,4 +145,5 @@ export async function finishHandover(): Promise<void> {
   if (typeof auth.storageKey === "string" && typeof auth.storage?.removeItem === "function") {
     await auth.storage.removeItem(auth.storageKey);
   }
+  setPending(null);
 }

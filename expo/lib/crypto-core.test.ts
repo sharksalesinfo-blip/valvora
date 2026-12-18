@@ -4,7 +4,11 @@ import { expect, test } from "bun:test";
 import sodium from "../../node_modules/libsodium-wrappers-sumo/dist/modules-sumo/libsodium-wrappers.js";
 
 import {
+  acceptRelink,
   buildPairingCode,
+  buildRelinkCode,
+  openRelinkHandover,
+  RelinkRefusedError,
   decodeEnvelope,
   decryptMessage,
   encodeTextEnvelope,
@@ -119,6 +123,42 @@ test("the website's handover opens only with the phone's throwaway key", async (
   const box = { ciphertext: b64(cipher), nonce: b64(nonce), senderPublicKey: b64(eph.publicKey) };
   expect(openHandover(box, phone.privateKey)).toEqual(payload as never);
   expect(() => openHandover(box, generateKeyPair(random).privateKey)).toThrow();
+});
+
+test("relinking takes a new session only for the same account and the same key, and keeps the stored key", async () => {
+  await sodium.ready;
+  const stored = { userId: "user-a", privateKey: generateKeyPair(random).privateKey, refreshToken: "dead", accessToken: "old" };
+  const session = { v: 1 as const, user_id: "user-a", refresh_token: "new-r", access_token: "new-a" };
+
+  // The website's answer to a relink code carries no key: the phone keeps its own.
+  expect(acceptRelink(stored, session)).toEqual({ ...stored, refreshToken: "new-r", accessToken: "new-a" });
+  // The same key is fine too; the stored one stays.
+  expect(acceptRelink(stored, { ...session, private_key: stored.privateKey }).privateKey).toBe(stored.privateKey);
+
+  const refusal = (fn: () => unknown) => {
+    try {
+      fn();
+    } catch (e) {
+      return e instanceof RelinkRefusedError ? e.reason : "other error";
+    }
+    return "accepted";
+  };
+  expect(refusal(() => acceptRelink(stored, { ...session, user_id: "user-b" }))).toBe("other-account");
+  expect(refusal(() => acceptRelink(stored, { ...session, private_key: generateKeyPair(random).privateKey }))).toBe("other-key");
+
+  // The code names the account, and a keyless answer sealed by the website's library opens on the phone.
+  const phone = generateKeyPair(random);
+  const code = buildRelinkCode("A".repeat(22), phone.publicKey, "user-a");
+  expect(code.startsWith("valvora-relink:1:")).toBe(true);
+  expect(code.split(":")[4]).toBe("user-a");
+  const phonePub = sodium.from_base64(code.split(":")[3]!, sodium.base64_variants.URLSAFE_NO_PADDING);
+  const eph = sodium.crypto_box_keypair();
+  const nonce = sodium.randombytes_buf(sodium.crypto_box_NONCEBYTES);
+  const cipher = sodium.crypto_box_easy(sodium.from_string(JSON.stringify(session)), nonce, phonePub, eph.privateKey);
+  const box = { ciphertext: b64(cipher), nonce: b64(nonce), senderPublicKey: b64(eph.publicKey) };
+  expect(openRelinkHandover(box, phone.privateKey)).toEqual(session);
+  // An older phone build, which expects a key, rejects it instead of storing an account without one.
+  expect(() => openHandover(box, phone.privateKey)).toThrow();
 });
 
 // ---- Recovery code, files and QR formats: against the website's own modules ----
