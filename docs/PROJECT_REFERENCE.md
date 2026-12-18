@@ -101,6 +101,14 @@ Hoe lang "net weggelegd" duurt bepaalt het besturingssysteem: het pauzeert de ve
 
 Alleen server-side: `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`. De telefoon-app bevat geen geheimen.
 
+`REVIEW_HOST_PRIVATE_KEY` (18 dec 2026): een willekeurig zaad van 64 tekens voor het reviewer-hostaccount, door geen enkele app-code gelezen. Het is niet de ruwe sleutel: de waarde is op de server gegenereerd en nooit getoond, de sleutel wordt eruit afgeleid.
+
+### Reviewer-hostaccount (winkelreview)
+- Account `2aa04ce8-077f-4994-bf6c-c651c41bf448`, naam "Valvora Review Host", handle `valvora_review`; gewoon anoniem account via de normale signup-route (invite van de eigenaar → wederzijds contact, `publishKey`, `updateProfile`). Reviewers maken een eigen account via de invite-link van de host.
+- Privésleutel (32 bytes, standaard base64) = `SHA-256("valvora-review-host:key:v1:" + zaad)`.
+- Herstelcode (30 tekens, het base32-alfabet van `src/lib/recovery.ts`) = base32 van de eerste 19 bytes van `SHA-256("valvora-review-host:recovery:v1:" + zaad)`, afgekapt op 30. Er staat een gewone `key_recovery`-rij voor de host in het bestaande formaat; die is de enige weg om later als host aan te melden (de sleutel alleen geeft geen sessie). De sessie van de host is sinds het aanmaken niet meer gebruikt; na één keer herstellen moet de herstelcode opnieuw worden gemaakt (bekende beperking, zie hieronder).
+- Verificatie-account `ec2b6f7b-a94b-44e2-ad5c-a13e38e7dc7d` "Review check (mag weg)" is blijven staan als contact van de host: mag weg.
+
 ## Bekende grenzen (telefoon, v1.2.0)
 
 - Meldingen op de telefoon alleen terwijl de app open is of net is weggelegd (zie "Meldingen: stand van zaken"); geen melding met de app gesloten. Daarnaast ververst de app terwijl hij open is (lijst elke 8 s, gesprek elke 4 s) en bij elk deurbelsignaal.
