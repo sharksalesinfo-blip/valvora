@@ -19,6 +19,15 @@ Lees dit vóór elke wijziging aan architectuur, datamodel, rechten/RLS, functie
 - **Telefoon koppelen is verhuizen, niet toevoegen.** De website draagt sleutel én sessie over; daarna is de website op dat apparaat uitgelogd. Een tweede, eigen sessie voor de telefoon is onderzocht en niet gebouwd: sessies aanmaken met de serversleutel is op dit platform geblokkeerd.
 - De telefoon genereert nooit een sleutelpaar voor een account en schrijft nooit `profiles.public_key`. Wijkt de sleutel op de telefoon af van de gepubliceerde sleutel, dan staat versturen uit.
 
+## Sessie vernieuwen op de telefoon (gerepareerd 18 dec 2026, app 1.2.1)
+
+- Oorzaak van de fout in 1.0 t/m 1.2.0: de API-client vraagt voor élke aanroep een token aan `expo/lib/session.ts`, ook voor de vernieuwingsaanroep zelf. Bij een verlopen token wachtte die aanroep daardoor op de vernieuwing waar hij zelf deel van was; hij werd nooit verstuurd en niets liep ooit af (lege laadbalkjes, geen foutmelding, refresh-token ongebruikt).
+- Nu: de vernieuwingsaanroep gaat zonder token de deur uit, gelijktijdige aanroepen delen één vernieuwing, en na 20 seconden zonder antwoord faalt de aanroep (`SessionUnreachableError`) in plaats van te blijven hangen. Vernieuwen gebeurt bij de eerstvolgende aanroep na verlopen; er is geen achtergrondproces nodig.
+- 401 van `refreshSession` = sessie voorbij: status `ended`, scherm `expo/components/SessionEnded.tsx` (herstelcode, opnieuw proberen, uitloggen). **De privésleutel wordt daarbij niet gewist**; dat gebeurt alleen bij uitloggen. Een herstelcode van een ander account wordt op dat scherm geweigerd.
+- Eerste keer laden van een scherm heeft een limiet van 20 seconden (`expo/lib/deadline.ts`); daarna toont het scherm een melding met "Opnieuw proberen".
+- Tests: `expo/lib/session.test.ts` (echte API-client, alleen netwerk en toestelmodules vervangen). Dezelfde test tegen de 1.0-code blijft hangen.
+- Geïnstalleerde testbuilds ("Try on Android") praten met de preview-server, niet met de gepubliceerde site. De wijzigingen aan operaties sinds 1.0 zijn alleen toevoegingen (extra uitvoervelden, optionele invoervelden).
+
 ## Koppelen (telefoon ⇄ website)
 
 1. Telefoon maakt een wegwerp-sleutelpaar en een willekeurig id van 128 bits (systeem-RNG) en toont `valvora-link:1:<id>:<publieke sleutel>` als QR en als tekst.
@@ -38,7 +47,7 @@ Alle operaties verifiëren de bearer met `auth.getClaims()` (`src/lib/supabase-a
 | `sendMessage` | bearer | aanroeper is lid, elke ontvanger is lid, geen dubbele ontvangers; `sender_id` komt uit het token; type altijd `text`; roept daarna `notify` aan als de aanroeper |
 | `markStatus` | bearer | RLS (alleen voor ontvangen berichten); leesbevestigingen-schakelaar wordt server-side toegepast |
 | `claimDeviceLink` | **geen** | Bewust publiek: een telefoon die gekoppeld wordt heeft nog geen sessie. Eigen controle: eenmalige atomische claim in de database (`claim_device_link`), id van 128 bits, 5 minuten geldig, rij wordt bij ophalen leeggemaakt, bevat alleen ciphertext. |
-| `refreshSession` | **geen** | Bewust publiek: het toegangstoken is dan meestal verlopen. Het refresh-token in de body is het bewijs; de auth-server verifieert en roteert het. |
+| `refreshSession` | **geen** | Bewust publiek: het toegangstoken is dan meestal verlopen. Het refresh-token in de body is het bewijs; de auth-server verifieert en roteert het. Antwoordt alleen 401 als de aanmelddienst het token of de sessie zelf afwijst (`refresh_token_not_found`, `refresh_token_already_used`, `session_not_found`, `session_expired`, `user_not_found`, `user_banned`); elk ander falen is 503, zodat een storing of configuratiefout nooit als "sessie weg" bij de telefoon aankomt. |
 
 ## Datamodel (toevoegingen voor de telefoon)
 

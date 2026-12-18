@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { MessageAlerts } from "../components/MessageAlerts";
+import { SessionEnded } from "../components/SessionEnded";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -96,6 +97,7 @@ export default function RootLayout() {
                       }}
                     />
                     <MessageAlerts />
+                    <SessionEnded />
                   </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />

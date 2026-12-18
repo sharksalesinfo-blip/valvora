@@ -25,6 +25,7 @@ import {
   type SendMessageInput,
 } from "@/lib/api.gen";
 import { downloadBytes, uploadBytes } from "@/lib/bytes";
+import { withDeadline } from "@/lib/deadline";
 import { type Conversation, humanSize, markRead, shortTime, type StatusMark, tickState, titleOf } from "@/lib/chat-store";
 import {
   decodeEnvelope,
@@ -90,6 +91,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
   const [gone, setGone] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // False when the key on this phone is no longer the account's published key: then nothing is sent.
   const [keyOk, setKeyOk] = useState<boolean | null>(null);
   const [showRead, setShowRead] = useState(true);
@@ -141,11 +143,11 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
     if (busy.current) return;
     busy.current = true;
     try {
-      const res = await listMessages(newest.current ? { id, after: newest.current, limit: 200 } : { id, limit: 100 });
+      const res = await withDeadline(listMessages(newest.current ? { id, after: newest.current, limit: 200 } : { id, limit: 100 }));
       ingest(res.messages);
       setFailed(false);
       // The ticks under my own messages. Only new marks after the first look.
-      const st = await listStatuses(newestMark.current ? { id, after: newestMark.current } : { id });
+      const st = await withDeadline(listStatuses(newestMark.current ? { id, after: newestMark.current } : { id }));
       if (st.statuses.length > 0) {
         for (const s of st.statuses) if (!newestMark.current || s.at > newestMark.current) newestMark.current = s.at;
         setMarks((prev) => {
@@ -168,7 +170,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      void listConversations()
+      void withDeadline(listConversations())
         .then((list) => {
           if (!alive) return;
           const found = list.conversations.find((c) => c.id === id) ?? null;
@@ -179,7 +181,8 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
       return () => {
         alive = false;
       };
-    }, [id]),
+      // `attempt`: "Opnieuw proberen" asks again.
+    }, [id, attempt]),
   );
 
   useEffect(() => {
@@ -442,9 +445,19 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
               <Text className="text-[15px] leading-[20px] text-muted-foreground">Je zit niet meer in dit gesprek.</Text>
             ) : rows === null || conv === null ? (
               failed ? (
-                <Text className="text-[15px] leading-[20px] text-muted-foreground">
-                  De berichten konden niet geladen worden. De app probeert het opnieuw.
-                </Text>
+                <View className="gap-item">
+                  <Text className="text-[17px] leading-[22px] text-foreground">De berichten konden niet geladen worden.</Text>
+                  <Button
+                    variant="tinted"
+                    onPress={() => {
+                      setFailed(false);
+                      setAttempt((n) => n + 1);
+                      void load();
+                    }}
+                  >
+                    Opnieuw proberen
+                  </Button>
+                </View>
               ) : (
                 <>
                   <View className="h-[44px] w-[60%] rounded-card bg-muted" />

@@ -131,7 +131,7 @@ De telefoon-app kan alles wat de website kan; na het verhuizen van een account, 
 
 **Opslag op de telefoon**
 
-- Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), alleen op dit toestel. Uitloggen wist de sleutel; zonder werkende herstelcode is het account dan weg.
+- Sleutel en sessie staan in de Keychain (iOS) of Keystore (Android), alleen op dit toestel. Uitloggen wist de sleutel; zonder werkende herstelcode is het account dan weg. Wijst de server de aanmelding van de telefoon af (sessie voorbij), dan blijft de sleutel in de Keychain/Keystore staan en toont de app een scherm met herstelcode, opnieuw proberen of uitloggen; alleen uitloggen wist de sleutel (sinds app 1.2.1; eerder wiste de app de sleutel bij zo'n afwijzing). De sleutel staat dus langer op het toestel dan de sessie leeft; de bescherming daarvan is de toestelvergrendeling.
 - Ontsleutelde foto's staan alleen in het geheugen. Een **document dat je opent** wordt ontsleuteld in de privé-cache van de app gezet, aan het deelvenster van de telefoon gegeven en daarna weer verwijderd. De app die je in dat venster kiest krijgt het document onversleuteld en kan het bewaren; dat valt buiten valvora.
 - Een foto die je verstuurt wordt eerst verkleind en opnieuw als JPEG opgeslagen; daarbij vervallen locatie- en cameragegevens uit het origineel. Een document gaat ongewijzigd, dus met alles wat erin zit.
 

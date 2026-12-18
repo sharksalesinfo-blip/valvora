@@ -2,7 +2,7 @@
   "expo": {
     "name": "valvora",
     "slug": "p8b5d1460a71c4ebb8546c36330ff374d",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -60,7 +60,7 @@
     ],
     "android": {
       "package": "app.valvoranl.ft4m2z",
-      "versionCode": 4
+      "versionCode": 5
     }
   }
 }

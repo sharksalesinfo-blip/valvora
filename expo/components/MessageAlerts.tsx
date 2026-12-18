@@ -67,7 +67,7 @@ function Linked({ userId }: { userId: string }) {
     };
 
     // The live connection signs in with this phone's own session, renewed whenever it reconnects.
-    supabase.realtime.accessToken = () => getAccessToken();
+    supabase.realtime.accessToken = () => getAccessToken().catch(() => null);
     let channel: ReturnType<typeof supabase.channel> | null = null;
     void supabase.realtime
       .setAuth()

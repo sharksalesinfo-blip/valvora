@@ -1745,7 +1745,7 @@
     "src/routes/api/public/me.ts": "sha256:145dc59a61b4c5db9a835adca85e0a50946ef1f77ce0f5ac61325d5db939b3f6",
     "src/routes/api/public/recovery.lookup.ts": "sha256:71e6fa05a5e9e91cfd399d25d02ffb6dad75394fb7641dff374f8c4bf060c6db",
     "src/routes/api/public/recovery.ts": "sha256:313e8100c49c9c8e9b0ff0450a8e22fee6a7aa7005d779b14263e0ff1831a484",
-    "src/routes/api/public/session.ts": "sha256:b35252d12e4e3b6c64a53a9ef95e2e31bf8968e881815b2e8e917dfc541fe81d",
+    "src/routes/api/public/session.ts": "sha256:c8352401667a7ce78c6fc242825d4969ff220ab9e9cc0dae3653df3ff3df39d2",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }

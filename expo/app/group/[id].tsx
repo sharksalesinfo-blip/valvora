@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { addMembers, listConversations, removeMember, renameConversation } from "@/lib/api.gen";
 import { type Conversation } from "@/lib/chat-store";
+import { withDeadline } from "@/lib/deadline";
 import { confirm } from "@/lib/confirm";
 import { useContacts } from "@/lib/contacts";
 import { tick } from "@/lib/haptics";
@@ -42,7 +43,7 @@ function Group({ id, userId }: { id: string; userId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const found = (await listConversations()).conversations.find((c) => c.id === id) ?? null;
+      const found = (await withDeadline(listConversations())).conversations.find((c) => c.id === id) ?? null;
       setConv(found);
       if (found) setName((n) => (n === "" ? (found.name ?? "") : n));
     } catch {

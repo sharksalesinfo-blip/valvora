@@ -13,7 +13,16 @@ const WRONG = "Deze herstelcode werkt niet. Controleer of je hem letter voor let
 
 // Restore an account on this phone from a recovery code, with the website's rules (src/routes/recover.tsx):
 // the code never leaves the phone, only its first ten characters are sent to find the sealed copy.
-export function RecoverForm({ onCancel }: { onCancel: () => void }) {
+export function RecoverForm({
+  onCancel,
+  cancelLabel = "Terug naar koppelen",
+  onlyUserId,
+}: {
+  onCancel: () => void;
+  cancelLabel?: string;
+  /** Set where an account's key is still on this phone: a code of another account must not replace it. */
+  onlyUserId?: string;
+}) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -43,6 +52,10 @@ export function RecoverForm({ onCancel }: { onCancel: () => void }) {
         );
       } catch {
         setError(WRONG);
+        return;
+      }
+      if (onlyUserId && payload.user_id !== onlyUserId) {
+        setError("Deze herstelcode hoort bij een ander account dan het account op deze telefoon.");
         return;
       }
       try {
@@ -91,7 +104,7 @@ export function RecoverForm({ onCancel }: { onCancel: () => void }) {
         {busy ? "Bezig…" : "Herstel mijn account"}
       </Button>
       <Button variant="ghost" className="min-h-[44px]" disabled={busy} onPress={onCancel}>
-        Terug naar koppelen
+        {cancelLabel}
       </Button>
       <Text className="text-[13px] leading-[18px] text-muted-foreground">
         De code blijft op deze telefoon; ontsleutelen gebeurt hier. Maak na het herstellen een nieuwe herstelcode aan.

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { onDoorbell } from "@/lib/alerts";
 import { listConversations } from "@/lib/api.gen";
+import { withDeadline } from "@/lib/deadline";
 import { type Conversation, isUnread, loadLastRead, shortTime, titleOf } from "@/lib/chat-store";
 import { useSessionState } from "@/lib/session";
 import { useThemeColors } from "@/lib/theme";
@@ -25,6 +26,8 @@ export default function HomeScreen() {
       </>
     );
   }
+  // "ended": components/SessionEnded.tsx covers the screen.
+  if (session.status !== "linked") return <View className="flex-1 bg-background" />;
   return <Conversations userId={session.account.userId} />;
 }
 
@@ -40,7 +43,7 @@ function Conversations({ userId }: { userId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [res, read] = await Promise.all([listConversations(), loadLastRead(userId)]);
+      const [res, read] = await Promise.all([withDeadline(listConversations()), loadLastRead(userId)]);
       if (!alive.current) return;
       setItems(res.conversations);
       setLastRead(read);

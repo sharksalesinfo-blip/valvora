@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { withDeadline } from "./deadline";
 import { listContacts, type ListContactsOutput } from "./api.gen";
 
 export type Contact = ListContactsOutput["contacts"][number];
@@ -11,7 +12,8 @@ export function useContacts() {
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
-      setContacts((await listContacts()).contacts);
+      setFailed(false);
+      setContacts((await withDeadline(listContacts())).contacts);
       setFailed(false);
     } catch {
       setFailed(true);

@@ -17,7 +17,7 @@ export default function NewGroupScreen() {
   const header = useHeader("Nieuwe groep");
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { contacts, failed } = useContacts();
+  const { contacts, failed, reload } = useContacts();
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -57,9 +57,16 @@ export default function NewGroupScreen() {
           </View>
         }
         ListEmptyComponent={
-          <Text className="px-margin text-[17px] leading-[22px] text-muted-foreground">
-            {failed ? "Je contacten konden niet geladen worden." : contacts === null ? "Contacten laden…" : "Je hebt nog geen contacten. Voeg eerst iemand toe."}
-          </Text>
+          <View className="gap-item px-margin">
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">
+              {failed ? "Je contacten konden niet geladen worden." : contacts === null ? "Contacten laden…" : "Je hebt nog geen contacten. Voeg eerst iemand toe."}
+            </Text>
+            {failed ? (
+              <Button variant="tinted" onPress={() => void reload()}>
+                Opnieuw proberen
+              </Button>
+            ) : undefined}
+          </View>
         }
         renderItem={({ item }) => {
           const on = picked.has(item.userId);

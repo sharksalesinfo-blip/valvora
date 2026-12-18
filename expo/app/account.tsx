@@ -25,6 +25,7 @@ import {
 } from "@/lib/api.gen";
 import { uploadBytes } from "@/lib/bytes";
 import { clearLastRead } from "@/lib/chat-store";
+import { withDeadline } from "@/lib/deadline";
 import { confirm } from "@/lib/confirm";
 import { formatRecoveryCode, fromBase64, newRecoveryCode, publicKeyFingerprint, publicKeyFromPrivate, sealRecovery } from "@/lib/crypto";
 import { success, tick } from "@/lib/haptics";
@@ -65,7 +66,7 @@ function Account({ userId, privateKey }: { userId: string; privateKey: string })
 
   const load = useCallback(async () => {
     try {
-      const p = await getMe();
+      const p = await withDeadline(getMe());
       setMe(p);
       setName(p.displayName);
       setHandle(p.handle ?? "");
