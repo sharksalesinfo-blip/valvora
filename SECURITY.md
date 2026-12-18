@@ -175,3 +175,15 @@ De telefoon-app kan alles wat de website kan; na het verhuizen van een account, 
 **Forken:** de telefoon-app heeft, net als de website, een eigen backend nodig; de fork-guard beschermt alleen de website.
 
 Details: `docs/PROJECT_REFERENCE.md`.
+
+## Melden, blokkeren, account verwijderen en gebruiksregels (telefoon-app 1.2.1, 18 dec 2026)
+
+Toegevoegd omdat beide app-winkels dit eisen voor apps waarin mensen elkaar inhoud sturen.
+
+- **Melden.** Een melding bevat wie meldt, wie gemeld wordt, het gesprek, welk bericht (alleen het nummer), een reden en een eigen toelichting. **Nooit de inhoud van een bericht**: de server kan die niet lezen en de app stuurt hem niet mee. De beheerder kan dus alleen afgaan op de toelichting, en als maatregel een account verwijderen. Meldingen zijn vanuit de app voor niemand terug te lezen, ook niet voor de melder.
+- **Blokkeren** is eenzijdig en privé: alleen de blokkeerder kan zijn blokkades zien. De server laat berichten van een geblokkeerde weg uit wat de blokkeerder ophaalt en verbergt het 1-op-1-gesprek. Het is een filter aan de ontvangende kant: de geblokkeerde kan nog versturen, en die versleutelde berichten blijven op de server staan. De website past dit filter niet toe.
+- **Nieuwe metadata:** wie wie heeft geblokkeerd, en de meldingen. Beide zijn leesbaar voor de beheerder van de server.
+- **Account verwijderen** (Profiel, onderaan) wist het account en alles wat eraan hangt van de server, inclusief de kopieën van zijn berichten bij anderen en de versleutelde bestanden. Het account-id komt uit het token; alleen het eigen account kan worden verwijderd. Wat een ander al op zijn scherm of in een andere app had, haalt dit niet terug. Meldingen over of door het account blijven zonder verwijzing staan.
+- **Gebruiksregels** worden één keer per account per toestel geaccepteerd; die keuze staat alleen op het toestel.
+- **Privacyverklaring:** `https://valvora.nl/privacy`; gebruiksregels: `https://valvora.nl/terms`.
+- **Niet getest op een toestel:** de nieuwe schermen, het nieuwe icoon, het opstartscherm en het meldingsicoon.

@@ -12,10 +12,10 @@ export const Route = createFileRoute("/api/public/legal")({
       apiGet({
         name: "getLegalLinks",
         public: true,
-        output: z.object({ privacyUrl: z.string(), accountDeletionUrl: z.string(), contactEmail: z.string() }),
+        output: z.object({ privacyUrl: z.string(), termsUrl: z.string(), accountDeletionUrl: z.string(), contactEmail: z.string() }),
         handler: ({ request }) => {
           const site = siteUrl(request);
-          return { privacyUrl: `${site}/privacy`, accountDeletionUrl: `${site}/privacy#account-verwijderen`, contactEmail: CONTACT_EMAIL };
+          return { privacyUrl: `${site}/privacy`, termsUrl: `${site}/terms`, accountDeletionUrl: `${site}/privacy#account-verwijderen`, contactEmail: CONTACT_EMAIL };
         },
       }),
     ),

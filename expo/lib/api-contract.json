@@ -537,6 +537,9 @@
           "privacyUrl": {
             "type": "string"
           },
+          "termsUrl": {
+            "type": "string"
+          },
           "accountDeletionUrl": {
             "type": "string"
           },
@@ -546,6 +549,7 @@
         },
         "required": [
           "privacyUrl",
+          "termsUrl",
           "accountDeletionUrl",
           "contactEmail"
         ],
@@ -1988,9 +1992,9 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/chat.ts": "sha256:5776fec0c3c5b6ce86f66930a0b835a308231bbed307025df007ed9a9cfc23da",
-    "src/lib/api/account-deletion.server.ts": "sha256:b978704c729d9d8ed7d329ce6941905a86a095b780408e6e4d3000954c4fddfd",
+    "src/lib/api/account-deletion.server.ts": "sha256:6b55dd6e6eeb36c24a3364a748dd88115bc0d92636e39d6576ce618d129193cd",
     "src/lib/api/phone.server.ts": "sha256:82104cec6b28581f0866462d4f72d6ee2b39a6e1c223ec9d452cff2354aae5ad",
-    "src/lib/site-contact.ts": "sha256:0e1e71b41b5db23975fcef84a165f02ad082b4b30da7c82380fb392e5a9e4d39",
+    "src/lib/site-contact.ts": "sha256:a7e21721c8ad9cdf274cbe1e228cc0d6b0dc4c294ae046d2b1740eed457bd3d3",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/blocks.ts": "sha256:5aea7beba7628d202ab172b40fdf46942be8bca7cc8796d6952b2d917f7f6b02",
     "src/routes/api/public/contacts.add.ts": "sha256:4ef6df8b77fd40a74493102460881910a5aac71a2db58352284724ebdb553b42",
@@ -2005,7 +2009,7 @@
     "src/routes/api/public/conversations.ts": "sha256:41336423f7d1ca602e7de62c31921c8a9e03700bdbcba830900ba8589e8fa805",
     "src/routes/api/public/device-link.ts": "sha256:f901fbe478e8c0fe8f461ab16afabdbf653b05676378863c60d2d4eaefa320ea",
     "src/routes/api/public/invite.ts": "sha256:664cb7ede663f8dfa961f83932866e954ffdb410233edb33130543af05c02b61",
-    "src/routes/api/public/legal.ts": "sha256:6c3a3632b2194bd8b32b3eada46e16a52b80d5438ffbb6b6ac99ad6c44cf3cde",
+    "src/routes/api/public/legal.ts": "sha256:615956725a5b31037749bf5eece54cd710972dbe95d3661b42ecfeeeda895428",
     "src/routes/api/public/me.avatar.ts": "sha256:533cdbcea52c7c578231c48052fe8af885134a139e0b9894d6b53e054da1e4e6",
     "src/routes/api/public/me.key.ts": "sha256:1945954239dc8d7b790f0d5b5da3c20c0e700a0dd419dbb45d6be779f1600a95",
     "src/routes/api/public/me.ts": "sha256:d7f262ab8b9588c8cd97eb1e1be64aa17d1d7f8ecdbc69910f596364f3269c12",

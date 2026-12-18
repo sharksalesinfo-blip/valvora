@@ -186,6 +186,7 @@ export function getInvite(): Promise<GetInviteOutput> {
 
 export interface GetLegalLinksOutput {
   privacyUrl: string;
+  termsUrl: string;
   accountDeletionUrl: string;
   contactEmail: string;
 }

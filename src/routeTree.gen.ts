@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RecoverRouteImport } from './routes/recover'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedChatsRouteImport } from './routes/_authenticated/chats'
 import { Route as AuthenticatedNewRouteImport } from './routes/_authenticated/new'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -70,6 +71,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RecoverRoute = RecoverRouteImport.update({
   id: '/recover',
   path: '/recover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedChatsRoute = AuthenticatedChatsRouteImport.update({
@@ -219,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
+  '/terms': typeof TermsRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/new': typeof AuthenticatedNewRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -253,6 +260,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
+  '/terms': typeof TermsRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/new': typeof AuthenticatedNewRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/chats': typeof AuthenticatedChatsRoute
   '/_authenticated/new': typeof AuthenticatedNewRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/privacy'
     | '/recover'
+    | '/terms'
     | '/chats'
     | '/new'
     | '/profile'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/privacy'
     | '/recover'
+    | '/terms'
     | '/chats'
     | '/new'
     | '/profile'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/privacy'
     | '/recover'
+    | '/terms'
     | '/_authenticated/chats'
     | '/_authenticated/new'
     | '/_authenticated/profile'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   PrivacyRoute: typeof PrivacyRoute
   RecoverRoute: typeof RecoverRoute
+  TermsRoute: typeof TermsRoute
   ApiPublicBlocksRoute: typeof ApiPublicBlocksRoute
   ApiPublicContactsRoute: typeof ApiPublicContactsRouteWithChildren
   ApiPublicConversationsRoute: typeof ApiPublicConversationsRouteWithChildren
@@ -485,6 +498,13 @@ declare module '@tanstack/react-router' {
       path: '/recover'
       fullPath: '/recover'
       preLoaderRoute: typeof RecoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/chats': {
@@ -781,6 +801,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   PrivacyRoute: PrivacyRoute,
   RecoverRoute: RecoverRoute,
+  TermsRoute: TermsRoute,
   ApiPublicBlocksRoute: ApiPublicBlocksRoute,
   ApiPublicContactsRoute: ApiPublicContactsRouteWithChildren,
   ApiPublicConversationsRoute: ApiPublicConversationsRouteWithChildren,

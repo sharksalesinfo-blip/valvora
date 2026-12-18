@@ -234,6 +234,10 @@ function PrivacyPage() {
         </div>
 
         <footer className="mt-16 border-t pt-6 text-sm text-muted-foreground">
+          <Link to="/terms" className="underline underline-offset-4">
+            Gebruiksregels
+          </Link>
+          {" · "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">
             {CONTACT_EMAIL}
           </a>

@@ -3,30 +3,34 @@
   "apple": {
     "info": {
       "en-US": {
-        "title": "Valvora: Private Chat",
-        "subtitle": "Secure encrypted messaging",
-        "description": "Valvora is a messaging app built around your privacy. Start a conversation and keep it between you and the person you are talking to.\n\nYour conversations live in one clear list, so you can pick up where you left off. If a message fails to send, your text stays in place and you can simply try again.\n\nCheck who you are talking to. Your account shows a key fingerprint, which lets you verify your encryption key with your contact.\n\nStay in the loop with notifications for new messages. Haptic feedback and a clean, modern design make every chat feel smooth.\n\nDownload Valvora and chat with more peace of mind.",
+        "title": "Valvora: Encrypted Chat",
+        "subtitle": "Private, invite-only messenger",
+        "description": "Valvora is a private messenger for people who already know each other: family, friends, a fixed team. Everything you send is encrypted on your phone before it leaves, so the server stores only ciphertext and cannot read it.\n\nYou join through an invite from someone who is already a member. There is no e-mail address, no phone number and no address book upload. The app is in Dutch.\n\nWhat you can do\n• One-to-one and group conversations\n• Send photos, documents and your location, encrypted like your messages\n• Reply to a message, forward it, or delete it for everyone\n• See whether a message was sent, delivered and read; read receipts can be turned off\n• Verify a contact in person by scanning their key code\n• Set a recovery code to move your account to another phone\n• Report or block someone, and delete your account, from inside the app\n\nWhat to know before you install\n• Notifications never show a sender or content. They arrive while the app is open or was recently in use; a closed app does not notify.\n• Your key exists only on your phone. If you lose the phone without a working recovery code, the account cannot be restored.\n• An account lives on one device at a time.\n• Who talks to whom, and when, is visible to the operator of the server. Message content is not.\n• Valvora is open source and has not been independently audited.",
         "keywords": [
-          "messenger",
-          "encryption",
-          "fingerprint",
-          "messages",
-          "conversation",
-          "safe",
+          "secure",
           "privacy",
-          "text",
-          "key"
+          "e2ee",
+          "family",
+          "friends",
+          "group",
+          "circle",
+          "closed",
+          "photos",
+          "safe",
+          "verify",
+          "team",
+          "messages"
         ],
-        "promoText": ""
+        "promoText": "New in 1.2.1: a redesigned app icon, report and block, account deletion in the app, and a fix that keeps you signed in overnight."
       }
     }
   },
   "play": {
     "info": {
       "en-US": {
-        "title": "Valvora: Private Chat",
-        "shortDescription": "Private encrypted messenger with key fingerprint verification for your chats.",
-        "fullDescription": "Valvora is a messenger designed for people who care about privacy. It keeps your conversations simple, clear and secure.\n\nAll your chats appear in one tidy list, so you can return to any conversation quickly. When you open a chat, you can write and send messages in a clean, modern interface with smooth animations and haptic feedback.\n\nSending a message does not always work on the first try. If it fails, the app keeps your text in the field, so nothing is lost and you can send it again.\n\nVerifying your contact is part of the experience. Your account screen shows a key fingerprint, which you can compare with the other person to confirm that your encrypted conversation is with the right one.\n\nNotifications let you know when a new message arrives, so you can reply when it suits you.\n\nWhy choose this messenger:\n- Private one-to-one conversations\n- Encryption keys with a visible fingerprint\n- A simple overview of all your chats\n- Message drafts preserved when sending fails\n- Notifications for incoming messages\n- A polished design with smooth motion\n\nInstall it today and start a more private conversation with the people who matter to you."
+        "title": "Valvora: Encrypted Chat",
+        "shortDescription": "End-to-end encrypted chat for closed circles. Invite-only, no e-mail or phone.",
+        "fullDescription": "Valvora is an end-to-end encrypted chat app for closed circles: family, friends or a fixed team. Messages, photos, documents and shared locations are encrypted on your phone before they are sent, so the server stores only ciphertext and cannot read the content.\n\nValvora is invite-only. You join through an invite link or code from someone who is already a member. You do not need an e-mail address or a phone number, and the app never reads your address book. The app is in Dutch.\n\nWhat the app does\n- Private one-to-one conversations and group chats\n- Encrypted photos, documents and location sharing\n- Reply, forward and delete for everyone\n- Sent, delivered and read ticks, with read receipts you can turn off\n- Contact verification: scan each other's key code when you are together\n- A recovery code to move your account to another phone\n- Report and block, and account deletion, inside the app\n\nHonest limits\n- Notifications never contain a sender or message content. They arrive while the app is open or was recently in use; a closed app does not notify.\n- Your private key exists only on your phone. Without the phone and a working recovery code, the account cannot be restored.\n- An account lives on one device at a time.\n- The operator of the server can see who is in which conversation and when messages were sent, but not what they say.\n- Valvora is open source and has not been independently audited.\n\nThere are no ads and no tracking."
       }
     }
   }

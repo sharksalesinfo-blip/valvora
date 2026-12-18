@@ -68,6 +68,9 @@ export default function PrivacyScreen() {
               <Button variant="tinted" className="min-h-[52px]" onPress={() => void Linking.openURL(links.privacyUrl)}>
                 Volledige privacyverklaring
               </Button>
+              <Button variant="ghost" className="min-h-[44px]" onPress={() => void Linking.openURL(links.termsUrl)}>
+                Gebruiksregels
+              </Button>
               <Text selectable className="text-[15px] leading-[20px] text-muted-foreground">
                 Vragen of een verzoek: {links.contactEmail}
               </Text>

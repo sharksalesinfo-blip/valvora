@@ -159,3 +159,36 @@ Nodig, en nu afwezig:
 3. Uitloggen op de website alleen voor dat apparaat (nu: alle sessies), en herstel dat niet op één sessie leunt (zie B hierboven).
 4. Een test met twee echte apparaten.
 Zonder 1–3 samen is het niet veilig; 1 alleen bouwen levert een account op dat niet meer te beperken is. Remote push is ook niet gebouwd.
+
+## Winkelklaar maken (18 dec 2026, app 1.2.1)
+
+Naam op het startscherm: **Valvora**. Versie 1.2.1, Android `versionCode` 5 (ongewijzigd: er is nog geen build van gemaakt).
+
+**Iconen** (`expo/assets/`, allemaal afgeleid van `public/valvora-icon.svg`; het script waarmee ze gemaakt zijn staat niet in de repo):
+- `icon.png` 1024, volledig vierkant en ondoorzichtig (iOS en oude Android-launchers ronden zelf af; de vorige versie had doorzichtige hoeken en gaf een wit kader).
+- `adaptive-foreground.png` / `adaptive-background.png` / `adaptive-monochrome.png`: het merkteken op 76% zodat de verste hoek binnen de veilige cirkel (61%) blijft.
+- `splash-icon.png` (plugin `expo-splash-screen`, achtergrond `#0E1B2A`, breedte 120) en `notification-icon.png` (wit silhouet, plugin-optie van `expo-notifications`, kleur `#5EEAD4`).
+- `ios.infoPlist.ITSAppUsesNonExemptEncryption = true`: de app bevat eigen versleuteling.
+
+**Winkelmateriaal**: `expo/store.config.json` (Engels), `expo/assets/play/` (icoon 512, feature graphic, 7 screenshots 1080x1920), `expo/assets/app-store/` (7 screenshots 1290x2796). Nederlandse teksten en de antwoorden op de winkelvragen staan in Files (map `valvora-store`). De screenshots zijn gemaakt in Quick view met verzonnen accounts en echt versleutelde berichten; die accounts zijn daarna via `deleteAccount` verwijderd.
+
+**Nieuwe tabellen** (migratie `0004_user_blocks_and_content_reports`, alleen toevoegingen):
+- `user_blocks` (blocker_id, blocked_id, created_at). RLS `TO authenticated`: alleen eigen rijen lezen, toevoegen (alleen iemand wiens profiel je al mag zien) en verwijderen. De geblokkeerde kan de rij niet lezen.
+- `content_reports` (reporter_id, reported_user_id, conversation_id, message_group_id, reason, note, handled_at, handled_note). Alleen INSERT voor `authenticated`, met `reporter_id = auth.uid()`, niet over jezelf, alleen over een zichtbaar profiel, en `handled_*` leeg. Geen SELECT/UPDATE/DELETE vanuit de app; afhandelen doet de beheerder in de backend (`handled_at` zetten). Er is geen melding per e-mail aan de beheerder.
+
+**Nieuwe operaties** (bearer + RLS als aanroeper, tenzij genoemd):
+
+| Operatie | Controle |
+| --- | --- |
+| `listBlocks`, `blockUser`, `unblockUser` (`/blocks`) | Eigen rijen. Blokkeren kan alleen iemand wiens profiel de aanroeper mag zien (contact of gedeeld gesprek), anders 404. |
+| `reportContent` (`POST /reports`) | Melder = aanroeper. Gemelde moet zichtbaar zijn; een genoemd gesprek moet van de aanroeper zijn; een genoemd bericht moet de eigen kopie van een bericht van de gemelde in dat gesprek zijn. Geen berichtinhoud. Optioneel direct blokkeren. |
+| `deleteAccount` (`DELETE /me`) | Alleen het eigen account; het id komt uit het token. Vaste bevestigingszin in de invoer tegen een aanroep per ongeluk. Service role na tokencontrole (`src/lib/api/account-deletion.server.ts`): wist de bestanden die de gebruiker uploadde en die in zijn 1-op-1-gesprekken, de profielfoto's, het account (cascade: profiel, sleutel, herstelkopie, uitnodiging, contacten aan beide kanten, verificaties, lidmaatschappen, alle verstuurde en ontvangen berichten, afleverstatus, blokkades), de 1-op-1-gesprekken en groepen waar niemand meer in zit. Meldingen blijven staan met lege verwijzing. |
+| `getLegalLinks` (`GET /legal`) | **Geen auth**, bewust: vaste, niet-persoonlijke links (privacy, gebruiksregels, contactadres) die ook een telefoon zonder account moet kunnen openen. |
+
+**Blokkeren, effect**: `listConversations` verbergt het 1-op-1-gesprek met een geblokkeerde en telt diens berichten niet als nieuws; `listMessages` laat berichten van geblokkeerden weg, ook in groepen; `listContacts` geeft `blocked`; `createConversation` weigert een geblokkeerde deelnemer (409). Omdat de telefoon zijn meldingen afleidt uit `listConversations`, geeft een bericht van een geblokkeerde geen melding. Niet gedaan: de website filtert niet (die heeft geen blokkeerfunctie), en de geblokkeerde kan nog berichten sturen en de blokkeerder aan een groep toevoegen; de blokkeerder ziet die berichten niet.
+
+Live getest (wegwerpaccounts, daarna verwijderd): zonder token 401 en verzonnen token 401 op alle vijf; vreemde blokkeren of melden 404; jezelf 400; melding met een bericht dat niet van de gemelde is 404; melding over een gesprek van een ander 404; meldingen niet leesbaar voor melder of gemelde; melding of blokkade op naam van een ander geweigerd (42501); geblokkeerde kan de blokkade niet zien of opheffen; verwijderen zonder de zin 400; na verwijderen: account, gesprekken en berichten weg in de database, het andere account onaangetast.
+
+**Website**: `/privacy` (privacyverklaring, NL + EN, met `#account-verwijderen`) en `/terms` (gebruiksregels). Contactadres op één plek: `src/lib/site-contact.ts`. De website zelf heeft geen knop om een account te verwijderen; de pagina verwijst daarvoor naar de app of het contactadres.
+
+**Telefoon**: `RulesGate` (gebruiksregels één keer per account per toestel accepteren, `expo/lib/rules.ts`), schermen `report`, `blocked`, `privacy`; Melden/Blokkeren in het berichtmenu en bij contact- en groepslidgegevens; Account verwijderen onderaan Profiel.
