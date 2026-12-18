@@ -47,14 +47,24 @@ export async function unlink(expired = false): Promise<void> {
   set({ status: "unlinked", ...(expired ? { expired: true } : {}) });
 }
 
-/** The `exp` of a token, read only to decide when to renew. The server verifies every token itself. */
-function expiry(token: string): number {
+/** Claims of a token, read only to decide when to renew and to name the session. The server verifies every token itself. */
+function claims(token: string): { exp?: unknown; session_id?: unknown } {
   try {
-    const exp = (JSON.parse(utf8Decode(fromBase64(token.split(".")[1] ?? ""))) as { exp?: unknown }).exp;
-    return typeof exp === "number" ? exp : 0;
+    return JSON.parse(utf8Decode(fromBase64(token.split(".")[1] ?? ""))) as { exp?: unknown; session_id?: unknown };
   } catch {
-    return 0;
+    return {};
   }
+}
+
+function expiry(token: string): number {
+  const { exp } = claims(token);
+  return typeof exp === "number" ? exp : 0;
+}
+
+/** The first characters of the id of the server-side session this phone holds: an identifier, not a credential. */
+export function sessionRef(account: StoredAccount): string | null {
+  const id = claims(account.accessToken).session_id;
+  return typeof id === "string" && id.length >= 8 ? id.slice(0, 8) : null;
 }
 
 // An account that is being created (lib/signup.ts): its token is used for the few calls that set it up, before

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { clearLastRead } from "@/lib/chat-store";
 import { confirm } from "@/lib/confirm";
-import { retrySession, unlink, useSessionState } from "@/lib/session";
+import { retrySession, sessionRef, unlink, useSessionState } from "@/lib/session";
 
 // Shown over every screen once the server has refused to renew this phone's session. The key is still on the
 // phone: nothing is wiped unless the person chooses to log out here.
@@ -20,6 +20,7 @@ export function SessionEnded() {
 
   if (session.status !== "ended") return null;
   const { userId } = session.account;
+  const ref = sessionRef(session.account);
 
   async function retry() {
     setBusy(true);
@@ -87,6 +88,11 @@ export function SessionEnded() {
                 Werkt je herstelcode niet meer? Dan kan iemand je opnieuw uitnodigen. Je begint dan met een nieuw
                 account; eerdere berichten zijn daarin niet te lezen.
               </Text>
+              {ref ? (
+                <Text selectable className="text-[13px] leading-[18px] text-muted-foreground">
+                  Kenmerk van deze aanmelding: {ref}
+                </Text>
+              ) : undefined}
             </View>
           )}
         </ScrollView>

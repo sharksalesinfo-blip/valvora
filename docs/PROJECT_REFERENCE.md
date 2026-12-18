@@ -31,9 +31,19 @@ Lees dit vóór elke wijziging aan architectuur, datamodel, rechten/RLS, functie
 ## Koppelen (telefoon ⇄ website)
 
 1. Telefoon maakt een wegwerp-sleutelpaar en een willekeurig id van 128 bits (systeem-RNG) en toont `valvora-link:1:<id>:<publieke sleutel>` als QR en als tekst.
-2. Website (Profiel → Telefoon koppelen, `src/lib/device-link.ts`) versleutelt `{ user_id, private_key, refresh_token, access_token }` met `crypto_box` naar die sleutel en schrijft alleen de ciphertext in `device_links`.
+2. Website (Profiel → Telefoon koppelen, `src/lib/device-link.ts`) vernieuwt eerst de eigen sessie (`refreshSession`), zodat de telefoon het nieuwste refresh-token krijgt en een toegangstoken met een vol uur. Daarna versleutelt hij `{ user_id, private_key, refresh_token, access_token }` met `crypto_box` naar die sleutel en schrijft alleen de ciphertext in `device_links`.
 3. Telefoon haalt de rij op via `claimDeviceLink`, ontsleutelt en bewaart alles in de beveiligde opslag.
-4. Website ziet `claimed_at`, logt lokaal uit (sessie wordt niet ingetrokken).
+4. Website ziet `claimed_at` en vergeet de sessie: de opgeslagen sessie wordt rechtstreeks uit de browseropslag verwijderd en de pagina herlaadt. Er gaat **geen** uitlog-aanroep naar de server.
+
+**Nooit `supabase.auth.signOut()` na een overdracht, met geen enkele scope.** Ook `scope: "local"` vraagt de aanmelddienst de sessie te beëindigen (`POST /logout?scope=local`); die verwijdert dan de sessie met al haar refresh-tokens. Dat was de fout in de overdracht t/m 18 dec 2026: de telefoon werkte nog het uur dat zijn toegangstoken geldig was en kon daarna nooit vernieuwen (`refresh_token_not_found`). In 1.0 t/m 1.2.0 bleef dat verborgen achter de vernieuwingsfout hieronder. Elke overdracht van vóór deze reparatie heeft een telefoon opgeleverd die na een uur zijn aanmelding kwijt is; de privésleutel staat dan nog wel op de telefoon.
+
+Waarom eerst vernieuwen: elke database-aanroep op de website vraagt de sessie op bij de aanmeldbibliotheek, en die vernieuwt uit zichzelf zodra het toegangstoken bijna verloopt, ook met auto-refresh uit. Met een vers token gebeurt dat niet in de hooguit 5 minuten dat de website op de telefoon wacht, dus het overgedragen token blijft het actuele.
+
+Test: `src/test/device-link.test.ts` (`bunx vitest run`), met de echte aanmeldbibliotheek en encryptie tegen een nagebootste aanmelddienst: de telefoon krijgt het nieuwste, niet-ingetrokken token; de website vernieuwt en beëindigt daarna niets; de telefoon kan vernieuwen. Tegen de oude code falen de eerste twee.
+
+Bekende rest: het gewone Uitloggen op de website (`profile.tsx`) beëindigt álle sessies van het account. Voor een account met één sessie is dat hetzelfde; een oud account met meerdere websitesessies (uit de tijd van e-mail en wachtwoord) kan zo vanaf een andere browser ook de telefoon uitloggen. Niet gewijzigd.
+
+Het scherm "Je aanmelding is verlopen" op de telefoon toont vanaf 1.2.2 de eerste acht tekens van het sessie-id uit het toegangstoken (een kenmerk, geen geheim), om te kunnen nagaan welke sessie de telefoon vasthoudt.
 
 De server ziet de sleutel en de tokens nooit in leesbare vorm. Niets uit dit pad wordt gelogd.
 

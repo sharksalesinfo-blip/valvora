@@ -28,17 +28,23 @@ export async function parsePairingCode(input: string): Promise<PairingCode | nul
   }
 }
 
-/** Writes the encrypted handover row. Auto-refresh stays off until the caller finishes or cancels. */
+/**
+ * Writes the encrypted handover row.
+ *
+ * The session is renewed first, so the phone gets the newest refresh token and an access token with a full hour
+ * left. That hour matters: every database call on this page asks the sign-in library for the session, and the
+ * library renews by itself when the access token is about to expire. With a fresh token it has no reason to renew
+ * during the few minutes this page waits for the phone, so the token handed over stays the current one.
+ */
 export async function startHandover(userId: string, code: PairingCode): Promise<void> {
   await sodiumReady();
   const privateKey = await loadPrivateKey(userId);
   if (!privateKey) throw new Error("Geen sleutel op dit apparaat");
-  // The current session, then no refresh on this device: the phone must be the next to use the refresh token.
   await supabase.auth.stopAutoRefresh();
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.refreshSession();
   if (error || !data.session || data.session.user.id !== userId) {
     await supabase.auth.startAutoRefresh();
-    throw new Error("Je bent niet meer aangemeld. Laad de pagina opnieuw.");
+    throw new Error("Koppelen lukt nu niet. Controleer je verbinding, laad de pagina opnieuw en probeer het nog eens.");
   }
 
   const b64 = (b: Uint8Array) => sodium.to_base64(b, sodium.base64_variants.ORIGINAL);
@@ -79,7 +85,20 @@ export async function cancelHandover(id: string): Promise<boolean> {
   return true;
 }
 
-/** After the phone collected the handover: this device lets go of the session without revoking it. */
+/**
+ * After the phone collected the handover: this device forgets the session without telling the server.
+ *
+ * Never call `supabase.auth.signOut()` here, with any scope. Every scope, "local" included, asks the server to end
+ * the session, which deletes the refresh token the phone was just given: the phone then works for the hour its
+ * access token lasts and can never renew. So the stored session is removed directly; the caller reloads the page.
+ */
 export async function finishHandover(): Promise<void> {
-  await supabase.auth.signOut({ scope: "local" });
+  await supabase.auth.stopAutoRefresh();
+  const auth = supabase.auth as unknown as {
+    storageKey?: unknown;
+    storage?: { removeItem?: (key: string) => unknown } | null;
+  };
+  if (typeof auth.storageKey === "string" && typeof auth.storage?.removeItem === "function") {
+    await auth.storage.removeItem(auth.storageKey);
+  }
 }
