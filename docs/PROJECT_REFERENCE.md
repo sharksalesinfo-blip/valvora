@@ -220,3 +220,7 @@ Live getest (wegwerpaccounts, daarna verwijderd): zonder token 401 en verzonnen 
 **Website**: `/privacy` (privacyverklaring, NL + EN, met `#account-verwijderen`) en `/terms` (gebruiksregels). Contactadres op één plek: `src/lib/site-contact.ts`. De website zelf heeft geen knop om een account te verwijderen; de pagina verwijst daarvoor naar de app of het contactadres.
 
 **Telefoon**: `RulesGate` (gebruiksregels één keer per account per toestel accepteren, `expo/lib/rules.ts`), schermen `report`, `blocked`, `privacy`; Melden/Blokkeren in het berichtmenu en bij contact- en groepslidgegevens; Account verwijderen onderaan Profiel.
+
+## Android-pakketnaam (18 dec 2026, app 1.2.5)
+
+`android.package` is **`valvora.nl`**, gelijk aan de app die in Play Console is aangemaakt; Google Play laat die naam nooit meer wijzigen, dus hier ook niet meer aanpassen. Eerdere testbuilds (t/m 1.2.4) heetten `app.valvoranl.ft4m2z` en zijn voor Android een andere app: ze worden niet bijgewerkt en hun opgeslagen account en sleutel gaan niet mee. De iOS-`bundleIdentifier` blijft `app.valvoranl.ft4m2z`. Versie 1.2.5, `versionCode` 10.
