@@ -7,6 +7,7 @@ valvora is een Nederlandse, end-to-end versleutelde berichten-app. Berichten wor
 ## Pages
 
 - [Home](/): Introductie van valvora en uitleg over de versleutelde, besloten chat.
+- [Privacyverklaring](/privacy): Wat valvora wel en niet bewaart, en hoe je je account verwijdert.
 
 ## Optional
 

@@ -40,6 +40,7 @@ import {
   publicKeyFromPrivate,
   sealFile,
 } from "@/lib/crypto";
+import { blockAfterConfirm } from "@/lib/blocks";
 import { confirm } from "@/lib/confirm";
 import { canOpenDocuments, canPickDocuments, openDocument, pickDocument } from "@/lib/files";
 import { impact, tick } from "@/lib/haptics";
@@ -54,6 +55,7 @@ type Row = ListMessagesOutput["messages"][number];
 type Shown = {
   id: string;
   groupId: string;
+  senderId: string;
   mine: boolean;
   sender: string;
   at: string;
@@ -237,6 +239,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
       return {
         id: m.id,
         groupId: m.groupId,
+        senderId: m.senderId,
         mine: m.senderId === userId,
         sender: from?.displayName ?? "Oud-lid",
         at: m.createdAt,
@@ -366,6 +369,24 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
     }
   }
 
+  function report(item: Shown) {
+    setSelected(null);
+    router.push({ pathname: "/report", params: { userId: item.senderId, name: item.sender, conversationId: id, groupId: item.groupId } });
+  }
+
+  async function block(item: Shown) {
+    setSelected(null);
+    try {
+      if (!(await blockAfterConfirm(item.senderId, item.sender))) return;
+      toast.show({ message: `${item.sender} is geblokkeerd` });
+      // A direct chat with this person is gone from the list; in a group only their messages go.
+      if (conv?.type === "direct") router.dismissAll();
+      else setRows((prev) => (prev ?? []).filter((m) => m.senderId !== item.senderId));
+    } catch {
+      toast.show({ message: "Blokkeren is niet gelukt" });
+    }
+  }
+
   function startForward(item: Shown) {
     setSelected(null);
     setForwarding(item);
@@ -482,7 +503,7 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
               {isGroup && !item.mine ? <Text className="mb-inline ml-item text-[13px] text-muted-foreground">{item.sender}</Text> : undefined}
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Houd vast voor antwoorden, doorsturen of verwijderen"
+                accessibilityHint="Houd vast voor antwoorden, doorsturen, verwijderen, melden of blokkeren"
                 delayLongPress={300}
                 onLongPress={() => {
                   if (!ready) return;
@@ -548,7 +569,16 @@ function Chat({ id, userId, privateKey }: { id: string; userId: string; privateK
                 <Button variant="tinted" onPress={() => void remove(selected)}>
                   Verwijderen
                 </Button>
-              ) : undefined}
+              ) : (
+                <>
+                  <Button variant="tinted" onPress={() => report(selected)}>
+                    Melden
+                  </Button>
+                  <Button variant="tinted" accessibilityLabel={`${selected.sender} blokkeren`} onPress={() => void block(selected)}>
+                    Blokkeren
+                  </Button>
+                </>
+              )}
               <Button variant="ghost" accessibilityLabel="Acties sluiten" onPress={() => setSelected(null)}>
                 Sluiten
               </Button>

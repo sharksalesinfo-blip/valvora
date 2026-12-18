@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { signAvatars } from "@/lib/api/phone.server";
+import { blockedIdsOf, signAvatars } from "@/lib/api/phone.server";
 import { apiGet, apiHandlers } from "@/lib/api-route";
 import { Contact } from "@/lib/api-schemas/chat";
 
@@ -22,13 +22,14 @@ export const Route = createFileRoute("/api/public/contacts")({
           if (error) throw error;
           const ids = (rows ?? []).map((r) => r.contact_user_id);
           if (ids.length === 0) return { contacts: [] };
-          const [profiles, verifications] = await Promise.all([
+          const [profiles, verifications, blocked] = await Promise.all([
             supabase.from("profiles").select("id, display_name, handle, public_key, avatar_url").in("id", ids),
             supabase
               .from("contact_verifications")
               .select("contact_user_id, public_key, verified_at")
               .eq("owner_id", userId)
               .in("contact_user_id", ids),
+            blockedIdsOf(supabase, userId),
           ]);
           if (profiles.error) throw profiles.error;
           if (verifications.error) throw verifications.error;
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/api/public/contacts")({
                   avatarUrl: p.avatar_url ? (signed.get(p.avatar_url) ?? null) : null,
                   verification: !v || !p.public_key ? ("unverified" as const) : v.public_key === p.public_key ? ("verified" as const) : ("changed" as const),
                   verifiedAt: v?.verified_at ?? null,
+                  blocked: blocked.has(p.id),
                 };
               })
               .sort((a, b) => a.displayName.localeCompare(b.displayName, "nl")),

@@ -68,6 +68,8 @@ export const Contact = z.object({
   // verified: the key I scanned is still this contact's key. changed: it is not any more.
   verification: z.enum(["unverified", "verified", "changed"]),
   verifiedAt: Timestamp.nullable(),
+  // Added with blocking: true when I blocked this person.
+  blocked: z.boolean(),
 });
 
 export const RecoveryBlob = z.object({

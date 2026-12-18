@@ -23,6 +23,10 @@ export default function NewScreen() {
 
   async function open(userId: string) {
     if (opening) return;
+    if (contacts?.find((c) => c.userId === userId)?.blocked) {
+      toast.show({ message: "Je hebt deze persoon geblokkeerd. Deblokkeer hem of haar eerst." });
+      return;
+    }
     setOpening(userId);
     try {
       const res = await createConversation({ otherUserId: userId });

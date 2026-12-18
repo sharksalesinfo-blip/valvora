@@ -12,6 +12,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
   createAvatarUpload,
+  deleteAccount,
   disableRecovery,
   getInvite,
   getMe,
@@ -160,6 +161,30 @@ function Account({ userId, privateKey }: { userId: string; privateKey: string })
     router.dismissAll();
   }
 
+  const [deleting, setDeleting] = useState(false);
+  async function removeAccount() {
+    if (deleting) return;
+    const sure = await confirm(
+      "Account verwijderen",
+      "Je profiel, sleutel, contacten, herstelcode en alle berichten die je hebt verstuurd of ontvangen worden voorgoed gewist, ook bij de mensen met wie je schreef. Dit kan niet ongedaan worden.",
+      "Doorgaan",
+    );
+    if (!sure) return;
+    const really = await confirm("Weet je het zeker?", "Er is geen weg terug en geen herstelcode die dit terugzet.", "Account definitief verwijderen");
+    if (!really) return;
+    setDeleting(true);
+    try {
+      await deleteAccount({ confirm: "delete-my-account" });
+    } catch {
+      setDeleting(false);
+      toast.show({ message: "Verwijderen is niet gelukt. Je account bestaat nog; probeer het opnieuw." });
+      return;
+    }
+    await clearLastRead(userId);
+    await unlink();
+    router.dismissAll();
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView
@@ -242,6 +267,11 @@ function Account({ userId, privateKey }: { userId: string; privateKey: string })
         <SectionTitle>Instellingen</SectionTitle>
         <Settings me={me} onChange={setMe} />
 
+        <SectionTitle>Veiligheid en privacy</SectionTitle>
+        <Row title="Geblokkeerde personen" leading={<RowIcon name="hand.raised" android="block" />} onPress={() => router.push("/blocked")} />
+        <Divider />
+        <Row title="Privacy" detail="Wat valvora wel en niet over je bewaart." leading={<RowIcon name="lock.shield" android="shield_lock" />} onPress={() => router.push("/privacy")} />
+
         <SectionTitle>Herstelcode</SectionTitle>
         <Recovery userId={userId} privateKey={privateKey} />
 
@@ -261,6 +291,15 @@ function Account({ userId, privateKey }: { userId: string; privateKey: string })
           <Button variant="ghost" className="min-h-[52px]" onPress={() => void logout()}>
             Uitloggen
           </Button>
+        </View>
+        <View className="mt-group">
+          <Row
+            title={deleting ? "Account verwijderen…" : "Account verwijderen"}
+            detail="Wist je account en al je berichten van de server."
+            destructive
+            leading={<RowIcon name="trash" tone="destructive" />}
+            onPress={() => void removeAccount()}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

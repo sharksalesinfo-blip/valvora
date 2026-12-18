@@ -44,7 +44,7 @@ export default function NewGroupScreen() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingTop: 16, paddingBottom: 16 }}
-        data={contacts ?? []}
+        data={(contacts ?? []).filter((c) => !c.blocked)}
         keyExtractor={(c) => c.userId}
         ItemSeparatorComponent={Divider}
         ListHeaderComponent={

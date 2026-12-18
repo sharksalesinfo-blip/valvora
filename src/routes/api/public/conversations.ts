@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { contactIdsOf, signAvatars } from "@/lib/api/phone.server";
+import { blockedIdsOf, contactIdsOf, signAvatars } from "@/lib/api/phone.server";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Conversation } from "@/lib/api-schemas/chat";
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/conversations")({
           const ids = (mine ?? []).map((m) => m.conversation_id);
           if (ids.length === 0) return { conversations: [] };
 
-          const [convs, mems, last] = await Promise.all([
+          const [convs, mems, last, blocked] = await Promise.all([
             supabase
               .from("conversations")
               .select("id, type, name, updated_at, created_by")
@@ -36,6 +36,7 @@ export const Route = createFileRoute("/api/public/conversations")({
               .in("conversation_id", ids)
               .order("created_at", { ascending: false })
               .limit(500),
+            blockedIdsOf(supabase, userId),
           ]);
           if (convs.error) throw convs.error;
           if (mems.error) throw mems.error;
@@ -52,11 +53,20 @@ export const Route = createFileRoute("/api/public/conversations")({
 
           const lastByConv = new Map<string, { created_at: string; sender_id: string }>();
           for (const r of last.data ?? []) {
+            // A message from someone the caller blocked does not count as news.
+            if (blocked.has(r.sender_id)) continue;
             if (!lastByConv.has(r.conversation_id)) lastByConv.set(r.conversation_id, r);
           }
+          // A direct chat with a blocked person is hidden from the caller; a group stays, without their messages.
+          const hidden = new Set(
+            (convs.data ?? [])
+              .filter((c) => c.type === "direct")
+              .filter((c) => (mems.data ?? []).some((m) => m.conversation_id === c.id && m.user_id !== userId && blocked.has(m.user_id)))
+              .map((c) => c.id),
+          );
 
           return {
-            conversations: (convs.data ?? []).map((c) => {
+            conversations: (convs.data ?? []).filter((c) => !hidden.has(c.id)).map((c) => {
               const lm = lastByConv.get(c.id);
               return {
                 id: c.id,
@@ -101,6 +111,9 @@ export const Route = createFileRoute("/api/public/conversations")({
           if (isGroup && !input.name) throw apiError(400, "A group needs a name");
           const mine = await contactIdsOf(supabase, userId, others);
           if (others.some((u) => !mine.has(u))) throw apiError(403, "Not in your contacts");
+          // Starting a chat with someone you blocked would bring back what the block hides: unblock first.
+          const blockedByMe = await blockedIdsOf(supabase, userId);
+          if (others.some((u) => blockedByMe.has(u))) throw apiError(409, "Blocked by you");
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           if (!isGroup) {

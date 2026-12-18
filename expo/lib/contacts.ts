@@ -28,6 +28,7 @@ export function useContacts() {
 }
 
 export function contactLine(c: Contact): string | undefined {
+  if (c.blocked) return "Geblokkeerd";
   if (c.verification === "changed") return "Sleutel gewijzigd sinds je verificatie";
   if (!c.publicKey) return "Heeft nog geen sleutel";
   if (c.verification === "verified") return c.handle ? `@${c.handle} · geverifieerd` : "Geverifieerd";

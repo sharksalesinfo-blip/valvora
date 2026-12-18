@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,6 +28,7 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const toast = useToast();
+  const router = useRouter();
   const [failed, setFailed] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -158,6 +160,9 @@ export function LinkScreen({ expired }: { expired?: boolean }) {
                 </Button>
                 <Button variant="ghost" className="min-h-[44px]" onPress={() => setJoining(true)}>
                   Ik heb een uitnodiging
+                </Button>
+                <Button variant="ghost" className="min-h-[44px]" onPress={() => router.push("/privacy")}>
+                  Privacy
                 </Button>
                 <Text className="text-[13px] leading-[18px] text-muted-foreground">
                   Staat de website op dezelfde telefoon? Kopieer de code en plak hem daar. Na het koppelen is de

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
+import { blockedIdsOf } from "@/lib/api/phone.server";
 import { apiDelete, apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Message, OutgoingRow } from "@/lib/api-schemas/chat";
 
@@ -26,6 +27,9 @@ export const Route = createFileRoute("/api/public/conversations/$id/messages")({
             .select("id, group_id, sender_id, type, ciphertext, nonce, created_at, reply_to_message_id, attachment_path")
             .eq("conversation_id", input.id)
             .eq("recipient_id", userId);
+          // Messages from people the caller blocked are left out, in groups too. The ids come from the database.
+          const blocked = await blockedIdsOf(supabase, userId);
+          if (blocked.size > 0) q = q.not("sender_id", "in", `(${Array.from(blocked).join(",")})`);
           q = input.after
             ? q.gt("created_at", input.after).order("created_at", { ascending: true }).order("id")
             : q.order("created_at", { ascending: false }).order("id");

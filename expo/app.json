@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "valvora",
+    "name": "Valvora",
     "slug": "p8b5d1460a71c4ebb8546c36330ff374d",
     "version": "1.2.1",
     "orientation": "portrait",
@@ -15,7 +15,10 @@
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
-      "bundleIdentifier": "app.valvoranl.ft4m2z"
+      "bundleIdentifier": "app.valvoranl.ft4m2z",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": true
+      }
     },
     "web": {
       "bundler": "metro",
@@ -30,7 +33,13 @@
       "expo-image",
       "expo-font",
       "expo-secure-store",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#5EEAD4"
+        }
+      ],
       [
         "expo-camera",
         {
@@ -56,11 +65,26 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#0E1B2A"
+        }
       ]
     ],
     "android": {
       "package": "app.valvoranl.ft4m2z",
-      "versionCode": 5
+      "versionCode": 5,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#5EEAD4"
+      }
     }
   }
 }

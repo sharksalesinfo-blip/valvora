@@ -54,3 +54,10 @@ export async function contactIdsOf(supabase: SupabaseClient, userId: string, ids
 export function siteUrl(request: Request): string {
   return (process.env["LOVABLE_SITE_URL"] ?? new URL(request.url).origin).replace(/\/+$/, "");
 }
+
+/** The people the caller has blocked. Read as the caller: row-level security returns only their own blocks. */
+export async function blockedIdsOf(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
+  const { data, error } = await supabase.from("user_blocks").select("blocked_id").eq("blocker_id", userId).limit(1000);
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.blocked_id as string));
+}

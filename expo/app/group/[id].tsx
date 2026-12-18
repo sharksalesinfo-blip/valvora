@@ -153,6 +153,12 @@ function Group({ id, userId }: { id: string; userId: string }) {
               title={m.userId === userId ? `${m.displayName} (jij)` : m.displayName}
               detail={m.userId === conv.createdBy ? "Heeft de groep gemaakt" : m.publicKey ? undefined : "Heeft nog geen sleutel en kan niet meelezen"}
               leading={<Avatar name={m.displayName} url={m.avatarUrl} />}
+              label={m.userId === userId ? m.displayName : `Gegevens van ${m.displayName}`}
+              onPress={
+                m.userId === userId
+                  ? undefined
+                  : () => router.push({ pathname: "/contact/[id]", params: { id: m.userId, name: m.displayName, conversationId: id } })
+              }
               trailing={
                 isMaker && m.userId !== userId ? (
                   <Button variant="ghost" accessibilityLabel={`${m.displayName} verwijderen`} onPress={() => void remove(m.userId, m.displayName)}>

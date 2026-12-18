@@ -65,6 +65,16 @@ export function addMembers(input: AddMembersInput): Promise<AddMembersOutput> {
   return api.post<AddMembersOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}/members`, rest);
 }
 
+export interface BlockUserInput {
+  userId: string;
+}
+export interface BlockUserOutput {
+  blocked: boolean;
+}
+export function blockUser(input: BlockUserInput): Promise<BlockUserOutput> {
+  return api.post<BlockUserOutput>(`/api/public/blocks`, input);
+}
+
 export interface ClaimDeviceLinkInput {
   id: string;
 }
@@ -125,6 +135,16 @@ export function createConversation(input: CreateConversationInput = {}): Promise
   return api.post<CreateConversationOutput>(`/api/public/conversations`, input);
 }
 
+export interface DeleteAccountInput {
+  confirm: "delete-my-account";
+}
+export interface DeleteAccountOutput {
+  deleted: boolean;
+}
+export function deleteAccount(input: DeleteAccountInput): Promise<DeleteAccountOutput> {
+  return api.delete<DeleteAccountOutput>(`/api/public/me` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface DeleteMessageInput {
   id: string;
   groupId: string;
@@ -164,6 +184,15 @@ export function getInvite(): Promise<GetInviteOutput> {
   return api.get<GetInviteOutput>(`/api/public/invite`);
 }
 
+export interface GetLegalLinksOutput {
+  privacyUrl: string;
+  accountDeletionUrl: string;
+  contactEmail: string;
+}
+export function getLegalLinks(): Promise<GetLegalLinksOutput> {
+  return api.get<GetLegalLinksOutput>(`/api/public/legal`);
+}
+
 export interface GetMeOutput {
   id: string;
   displayName: string;
@@ -184,6 +213,18 @@ export function getRecoveryStatus(): Promise<GetRecoveryStatusOutput> {
   return api.get<GetRecoveryStatusOutput>(`/api/public/recovery`);
 }
 
+export interface ListBlocksOutput {
+  blocks: {
+    userId: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    blockedAt: string;
+  }[];
+}
+export function listBlocks(): Promise<ListBlocksOutput> {
+  return api.get<ListBlocksOutput>(`/api/public/blocks`);
+}
+
 export interface ListContactsOutput {
   contacts: {
     userId: string;
@@ -193,6 +234,7 @@ export interface ListContactsOutput {
     avatarUrl: string | null;
     verification: "unverified" | "verified" | "changed" | "__unknown__";
     verifiedAt: string | null;
+    blocked: boolean;
   }[];
 }
 export function listContacts(): Promise<ListContactsOutput> {
@@ -360,6 +402,22 @@ export function renameConversation(input: RenameConversationInput): Promise<Rena
   return api.patch<RenameConversationOutput>(`/api/public/conversations/${encodeURIComponent(String(id))}`, rest);
 }
 
+export interface ReportContentInput {
+  reportedUserId: string;
+  conversationId?: string;
+  messageGroupId?: string;
+  reason: "spam" | "harassment" | "illegal" | "other";
+  note?: string;
+  block?: boolean;
+}
+export interface ReportContentOutput {
+  reported: boolean;
+  blocked: boolean;
+}
+export function reportContent(input: ReportContentInput): Promise<ReportContentOutput> {
+  return api.post<ReportContentOutput>(`/api/public/reports`, input);
+}
+
 export interface RotateInviteOutput {
   token: string;
   url: string;
@@ -415,6 +473,16 @@ export interface SetAvatarOutput {
 }
 export function setAvatar(input: SetAvatarInput): Promise<SetAvatarOutput> {
   return api.put<SetAvatarOutput>(`/api/public/me/avatar`, input);
+}
+
+export interface UnblockUserInput {
+  userId: string;
+}
+export interface UnblockUserOutput {
+  blocked: boolean;
+}
+export function unblockUser(input: UnblockUserInput): Promise<UnblockUserOutput> {
+  return api.delete<UnblockUserOutput>(`/api/public/blocks` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface UpdateProfileInput {

@@ -13,18 +13,22 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as AuthenticatedChatsRouteImport } from './routes/_authenticated/chats'
 import { Route as AuthenticatedNewRouteImport } from './routes/_authenticated/new'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedChatIdRouteImport } from './routes/_authenticated/chat.$id'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups.new'
+import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
 import { Route as ApiPublicContactsRouteImport } from './routes/api/public/contacts'
 import { Route as ApiPublicConversationsRouteImport } from './routes/api/public/conversations'
 import { Route as ApiPublicDeviceLinkRouteImport } from './routes/api/public/device-link'
 import { Route as ApiPublicInviteRouteImport } from './routes/api/public/invite'
+import { Route as ApiPublicLegalRouteImport } from './routes/api/public/legal'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicRecoveryRouteImport } from './routes/api/public/recovery'
+import { Route as ApiPublicReportsRouteImport } from './routes/api/public/reports'
 import { Route as ApiPublicSessionRouteImport } from './routes/api/public/session'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicContactsAddRouteImport } from './routes/api/public/contacts.add'
@@ -58,6 +62,11 @@ const JoinRoute = JoinRouteImport.update({
   path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecoverRoute = RecoverRouteImport.update({
   id: '/recover',
   path: '/recover',
@@ -88,6 +97,11 @@ const AuthenticatedGroupsNewRoute = AuthenticatedGroupsNewRouteImport.update({
   path: '/groups/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicBlocksRoute = ApiPublicBlocksRouteImport.update({
+  id: '/api/public/blocks',
+  path: '/api/public/blocks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicContactsRoute = ApiPublicContactsRouteImport.update({
   id: '/api/public/contacts',
   path: '/api/public/contacts',
@@ -108,6 +122,11 @@ const ApiPublicInviteRoute = ApiPublicInviteRouteImport.update({
   path: '/api/public/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLegalRoute = ApiPublicLegalRouteImport.update({
+  id: '/api/public/legal',
+  path: '/api/public/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   id: '/api/public/me',
   path: '/api/public/me',
@@ -116,6 +135,11 @@ const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
 const ApiPublicRecoveryRoute = ApiPublicRecoveryRouteImport.update({
   id: '/api/public/recovery',
   path: '/api/public/recovery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicReportsRoute = ApiPublicReportsRouteImport.update({
+  id: '/api/public/reports',
+  path: '/api/public/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSessionRoute = ApiPublicSessionRouteImport.update({
@@ -193,18 +217,22 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/join': typeof JoinRoute
+  '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/new': typeof AuthenticatedNewRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRoute
   '/api/public/contacts': typeof ApiPublicContactsRouteWithChildren
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
   '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
   '/api/public/invite': typeof ApiPublicInviteRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/recovery': typeof ApiPublicRecoveryRouteWithChildren
+  '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/session': typeof ApiPublicSessionRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/contacts/add': typeof ApiPublicContactsAddRoute
@@ -223,18 +251,22 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/join': typeof JoinRoute
+  '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/new': typeof AuthenticatedNewRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRoute
   '/api/public/contacts': typeof ApiPublicContactsRouteWithChildren
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
   '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
   '/api/public/invite': typeof ApiPublicInviteRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/recovery': typeof ApiPublicRecoveryRouteWithChildren
+  '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/session': typeof ApiPublicSessionRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/contacts/add': typeof ApiPublicContactsAddRoute
@@ -255,18 +287,22 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/join': typeof JoinRoute
+  '/privacy': typeof PrivacyRoute
   '/recover': typeof RecoverRoute
   '/_authenticated/chats': typeof AuthenticatedChatsRoute
   '/_authenticated/new': typeof AuthenticatedNewRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/chat/$id': typeof AuthenticatedChatIdRoute
   '/_authenticated/groups/new': typeof AuthenticatedGroupsNewRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRoute
   '/api/public/contacts': typeof ApiPublicContactsRouteWithChildren
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
   '/api/public/device-link': typeof ApiPublicDeviceLinkRoute
   '/api/public/invite': typeof ApiPublicInviteRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/recovery': typeof ApiPublicRecoveryRouteWithChildren
+  '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/session': typeof ApiPublicSessionRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/contacts/add': typeof ApiPublicContactsAddRoute
@@ -287,18 +323,22 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/join'
+    | '/privacy'
     | '/recover'
     | '/chats'
     | '/new'
     | '/profile'
     | '/chat/$id'
     | '/groups/new'
+    | '/api/public/blocks'
     | '/api/public/contacts'
     | '/api/public/conversations'
     | '/api/public/device-link'
     | '/api/public/invite'
+    | '/api/public/legal'
     | '/api/public/me'
     | '/api/public/recovery'
+    | '/api/public/reports'
     | '/api/public/session'
     | '/api/public/version'
     | '/api/public/contacts/add'
@@ -317,18 +357,22 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/join'
+    | '/privacy'
     | '/recover'
     | '/chats'
     | '/new'
     | '/profile'
     | '/chat/$id'
     | '/groups/new'
+    | '/api/public/blocks'
     | '/api/public/contacts'
     | '/api/public/conversations'
     | '/api/public/device-link'
     | '/api/public/invite'
+    | '/api/public/legal'
     | '/api/public/me'
     | '/api/public/recovery'
+    | '/api/public/reports'
     | '/api/public/session'
     | '/api/public/version'
     | '/api/public/contacts/add'
@@ -348,18 +392,22 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/join'
+    | '/privacy'
     | '/recover'
     | '/_authenticated/chats'
     | '/_authenticated/new'
     | '/_authenticated/profile'
     | '/_authenticated/chat/$id'
     | '/_authenticated/groups/new'
+    | '/api/public/blocks'
     | '/api/public/contacts'
     | '/api/public/conversations'
     | '/api/public/device-link'
     | '/api/public/invite'
+    | '/api/public/legal'
     | '/api/public/me'
     | '/api/public/recovery'
+    | '/api/public/reports'
     | '/api/public/session'
     | '/api/public/version'
     | '/api/public/contacts/add'
@@ -380,13 +428,17 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   JoinRoute: typeof JoinRoute
+  PrivacyRoute: typeof PrivacyRoute
   RecoverRoute: typeof RecoverRoute
+  ApiPublicBlocksRoute: typeof ApiPublicBlocksRoute
   ApiPublicContactsRoute: typeof ApiPublicContactsRouteWithChildren
   ApiPublicConversationsRoute: typeof ApiPublicConversationsRouteWithChildren
   ApiPublicDeviceLinkRoute: typeof ApiPublicDeviceLinkRoute
   ApiPublicInviteRoute: typeof ApiPublicInviteRoute
+  ApiPublicLegalRoute: typeof ApiPublicLegalRoute
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
   ApiPublicRecoveryRoute: typeof ApiPublicRecoveryRouteWithChildren
+  ApiPublicReportsRoute: typeof ApiPublicReportsRoute
   ApiPublicSessionRoute: typeof ApiPublicSessionRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
@@ -419,6 +471,13 @@ declare module '@tanstack/react-router' {
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recover': {
@@ -463,6 +522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGroupsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/blocks': {
+      id: '/api/public/blocks'
+      path: '/api/public/blocks'
+      fullPath: '/api/public/blocks'
+      preLoaderRoute: typeof ApiPublicBlocksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/contacts': {
       id: '/api/public/contacts'
       path: '/api/public/contacts'
@@ -491,6 +557,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicInviteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/legal': {
+      id: '/api/public/legal'
+      path: '/api/public/legal'
+      fullPath: '/api/public/legal'
+      preLoaderRoute: typeof ApiPublicLegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/me': {
       id: '/api/public/me'
       path: '/api/public/me'
@@ -503,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/recovery'
       fullPath: '/api/public/recovery'
       preLoaderRoute: typeof ApiPublicRecoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reports': {
+      id: '/api/public/reports'
+      path: '/api/public/reports'
+      fullPath: '/api/public/reports'
+      preLoaderRoute: typeof ApiPublicReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/session': {
@@ -699,13 +779,17 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   JoinRoute: JoinRoute,
+  PrivacyRoute: PrivacyRoute,
   RecoverRoute: RecoverRoute,
+  ApiPublicBlocksRoute: ApiPublicBlocksRoute,
   ApiPublicContactsRoute: ApiPublicContactsRouteWithChildren,
   ApiPublicConversationsRoute: ApiPublicConversationsRouteWithChildren,
   ApiPublicDeviceLinkRoute: ApiPublicDeviceLinkRoute,
   ApiPublicInviteRoute: ApiPublicInviteRoute,
+  ApiPublicLegalRoute: ApiPublicLegalRoute,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
   ApiPublicRecoveryRoute: ApiPublicRecoveryRouteWithChildren,
+  ApiPublicReportsRoute: ApiPublicReportsRoute,
   ApiPublicSessionRoute: ApiPublicSessionRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { signAvatars } from "@/lib/api/phone.server";
-import { apiError, apiGet, apiHandlers, apiPatch, withoutUndefined } from "@/lib/api-route";
+import { apiDelete, apiError, apiGet, apiHandlers, apiPatch, withoutUndefined } from "@/lib/api-route";
 import { HANDLE, Profile } from "@/lib/api-schemas/chat";
 
 type Db = Parameters<Parameters<typeof apiGet>[0]["handler"]>[0]["supabase"];
@@ -57,6 +57,19 @@ export const Route = createFileRoute("/api/public/me")({
             }
           }
           return readProfile(supabase, userId);
+        },
+      }),
+      // Deletes the caller's own account for good. The id is the verified caller's, never from the request; the
+      // fixed phrase only guards against a call made by accident. Removing an account and other people's copies
+      // of its messages is a privileged step, done for this one user only.
+      apiDelete({
+        name: "deleteAccount",
+        input: z.object({ confirm: z.literal("delete-my-account") }),
+        output: z.object({ deleted: z.boolean() }),
+        handler: async ({ userId }) => {
+          const { deleteAccount } = await import("@/lib/api/account-deletion.server");
+          await deleteAccount(userId);
+          return { deleted: true };
         },
       }),
     ),
