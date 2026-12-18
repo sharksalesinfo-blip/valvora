@@ -78,7 +78,7 @@
     ],
     "android": {
       "package": "app.valvoranl.ft4m2z",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "backgroundImage": "./assets/adaptive-background.png",
